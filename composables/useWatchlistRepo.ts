@@ -100,6 +100,14 @@ export function useWatchlistRepo() {
     addMany: (ws: WishItem[]) => change(`待看片單：一次加入 ${ws.length} 部`, (now) => [
       ...ws.filter((w, i) => !now.some((x) => same(x, w)) && ws.findIndex((y) => same(y, w)) === i).map(toItem), ...now]),
     remove: (w: WishItem) => change(`待看片單：移除 ${w.title}`, (now) => now.filter((x) => !same(x, w))),
+    // 最近一次手動更新的狀態，用來在按鈕旁邊顯示進度
+    async lastRebuild(): Promise<{ created: string; status: string; conclusion: string | null } | null> {
+      try {
+        const res = await call('/actions/workflows/deploy.yml/runs?event=workflow_dispatch&per_page=1')
+        const run = res.workflow_runs?.[0]
+        return run ? { created: run.created_at, status: run.status, conclusion: run.conclusion } : null
+      } catch (err) { throw new Error(explain(err)) }
+    },
     async rebuild() {
       try { await call('/actions/workflows/deploy.yml/dispatches', { method: 'POST', body: JSON.stringify({ ref: branch }) }) }
       catch (err) { throw new Error(explain(err)) }

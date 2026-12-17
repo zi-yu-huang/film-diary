@@ -90,8 +90,34 @@ async function bulkSave() {
   saving.value = false
 }
 
+// 「現在更新」：按下後鎖住按鈕，每 10 秒問一次 GitHub，進度直接顯示在按鈕旁邊
+const rebuilding = ref(false)
+const rebuildNote = ref('')
+let polling: ReturnType<typeof setTimeout> | undefined
+onBeforeUnmount(() => clearTimeout(polling))
 async function rebuild() {
-  try { await gh.rebuild(); notice.value = '已開始更新，約一兩分鐘後完成。' } catch (err) { notice.value = (err as Error).message }
+  if (rebuilding.value) return
+  rebuilding.value = true
+  rebuildNote.value = '送出中…'
+  const since = Date.now() - 15000
+  try { await gh.rebuild() } catch (err) { rebuildNote.value = (err as Error).message; rebuilding.value = false; return }
+  rebuildNote.value = '已送出，等 GitHub 開始…'
+  const started = Date.now()
+  const check = async () => {
+    try {
+      const run = await gh.lastRebuild()
+      const mine = run && Date.parse(run.created) >= since ? run : null
+      if (mine?.status === 'completed') {
+        rebuildNote.value = mine.conclusion === 'success' ? '更新完成，重新整理網站就看得到。' : mine.conclusion === 'cancelled' ? '這次更新被後來的更新取代了，不用再按。' : '更新失敗，網站維持上一次的樣子。可以等一下再試。'
+        rebuilding.value = false
+        return
+      }
+      if (mine) rebuildNote.value = mine.status === 'in_progress' ? '更新中，大約一兩分鐘…' : '排隊中，前面還有更新在跑…'
+    } catch { /* 查進度失敗不影響更新本身，下次再問 */ }
+    if (Date.now() - started > 10 * 60 * 1000) { rebuildNote.value = '還沒跑完，可以到 GitHub 的 Actions 分頁看進度。'; rebuilding.value = false; return }
+    polling = setTimeout(check, 10000)
+  }
+  polling = setTimeout(check, 5000)
 }
 const updated = computed(() => new Intl.DateTimeFormat('zh-TW', { timeZone: 'Asia/Taipei', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(site.updatedAt)))
 </script>
@@ -182,8 +208,9 @@ const updated = computed(() => new Intl.DateTimeFormat('zh-TW', { timeZone: 'Asi
           <section>
             <h2>網站更新</h2>
             <p class="muted">Notion 和平台資料每幾小時自動更新，上次是 {{ updated }}。</p>
-            <button class="btn-line" @click="rebuild">現在更新</button>
+            <button class="btn-line" :disabled="rebuilding" @click="rebuild">{{ rebuilding ? '更新中…' : '現在更新' }}</button>
             <button class="out" @click="gh.disconnect()">中斷連線</button>
+            <p class="rebuild-note" role="status">{{ rebuildNote }}</p>
           </section>
         </aside>
       </div>
@@ -235,5 +262,6 @@ aside .muted { margin: 4px 0 12px; font-size: 14px; }
 .match .thumb { width: 44px; min-height: 1px; }
 .match select { max-width: 100%; min-height: 40px; margin-top: 2px; font: 700 16px var(--serif); }
 .bad { color: var(--red); font-size: 14px; font-weight: 700; }
+.rebuild-note { margin-top: 10px; min-height: 22px; font-size: 14px; font-weight: 700; color: var(--green); }
 .out { min-height: 44px; margin-left: 18px; padding: 0 4px; color: var(--muted); }
 </style>
