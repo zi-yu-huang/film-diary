@@ -1,6 +1,94 @@
 [
   {
     "type": "movie",
+    "id": 745,
+    "title": "靈異第六感",
+    "year": "1999",
+    "poster": "/y1AEGJ03UsasUYY52J3MaD7kSPS.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 329865,
+    "title": "異星入境",
+    "year": "2016",
+    "poster": "/wLTrOjouU56VdwlLiCgaIdwyff2.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 264660,
+    "title": "人造意識",
+    "year": "2015",
+    "poster": "/xTxameM8qkGEO5SA7pbkanpo757.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 497,
+    "title": "綠色奇蹟",
+    "year": "1999",
+    "poster": "/sQRIzn557ofxPZRGV34aLK97drh.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 782,
+    "title": "千鈞一髮",
+    "year": "1997",
+    "poster": "/3qIBe79zye2PgTzHqhR70FwBYNd.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 242582,
+    "title": "獨家腥聞",
+    "year": "2014",
+    "poster": "/bdidxsfYNVIGBGJ00DacZmn4eou.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 77338,
+    "title": "逆轉人生",
+    "year": "2011",
+    "poster": "/bqnDQ4iurs10YFX7wzIqVOJPBRL.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 5528,
+    "title": "放牛班的春天",
+    "year": "2004",
+    "poster": "/a7e7uvpCYmUSzzyugS7DKMrZuLB.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "tv",
+    "id": 79680,
+    "title": "末日列車",
+    "year": "2020",
+    "poster": "/z3YEVEVK2eKG7pbDkH13NCFkxUp.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 60243,
+    "title": "分居風暴",
+    "year": "2011",
+    "poster": "/mTMVJiFDh1C6etY2QaYWVCUF9xR.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 500,
+    "title": "霸道橫行",
+    "year": "1992",
+    "poster": "/gi4HpJkHBFCkIHb5GuB7iGxXINA.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
     "id": 839369,
     "title": "五月的你，十二月的她",
     "year": "2023",
