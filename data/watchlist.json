@@ -1,6 +1,374 @@
 [
   {
     "type": "movie",
+    "id": 42512,
+    "title": "Die Nibelungen: Kriemhilds Rache",
+    "year": "1924",
+    "poster": "/r4qAYbpdWGTKSAMIzQfMEcTFpMc.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 1813,
+    "title": "魔鬼代言人",
+    "year": "1997",
+    "poster": "/21QNS97Tfzv264Sz0uOJojav53X.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 10950,
+    "title": "他不笨，他是我爸爸",
+    "year": "2001",
+    "poster": "/fPm5aQfHg3sCVUA0K3Rr8wMeRC3.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 1646,
+    "title": "街頭日記",
+    "year": "2007",
+    "poster": "/221iE3mK1lRc4QzREXtj2dKjpw9.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 10474,
+    "title": "赤子本色",
+    "year": "1995",
+    "poster": "/spsh4GlhPv7rxHDGy8sUOJLOiCf.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 220289,
+    "title": "彗星來的那一夜",
+    "year": "2014",
+    "poster": "/dQYwLaIXDCrkU8spazgkmonfAQr.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 593911,
+    "title": "Sunrise in Heaven",
+    "year": "2019",
+    "poster": "/a8cOgXD0v1RHP9g4ODYIHX0slOY.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 925102,
+    "title": "追兇12夜",
+    "year": "2022",
+    "poster": "/8ISHz4edIDahcQ5JeQO2MuzN2Ac.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 27936,
+    "title": "異想奇謀：B咖的拯救世界大作戰",
+    "year": "2009",
+    "poster": "/hmBpoe4MHkYIcm4buDZw0ayR5Gg.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 644583,
+    "title": "失控的審判",
+    "year": "2021",
+    "poster": "/o3GRKPEUJFHyIkSPybc0OMzLcs6.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 1427,
+    "title": "香水",
+    "year": "2006",
+    "poster": "/ipsKPG5NzJzMQT651y4FOIFQV7i.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 22803,
+    "title": "重案對決",
+    "year": "2009",
+    "poster": "/kiYXd785nN1eZlc9o0IAkhaxL91.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 759,
+    "title": "紳士愛美人",
+    "year": "1953",
+    "poster": "/jFCrTayTWpYVo3t5fmu3Q40tqGp.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 10297,
+    "title": "How to Marry a Millionaire",
+    "year": "1953",
+    "poster": "/dFwefYyEOOZaWVn15xGY6CbYYJ2.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 13363,
+    "title": "這個男人來自地球",
+    "year": "2007",
+    "poster": "/y2afV5FTjNMuPgRDDjj3tMHUUMf.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 36419,
+    "title": "靈異生死線",
+    "year": "2009",
+    "poster": "/iIBXtNCGSFpafjeDOJhvS2m63nH.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 48787,
+    "title": "Mute Witness",
+    "year": "1995",
+    "poster": "/kfCIZNpb2bWspnQNkIQftQlksCU.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 10867,
+    "title": "真愛伴我行",
+    "year": "2000",
+    "poster": "/zZtg1prHgj6iOZHnrE2cMQuuEsr.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 9560,
+    "title": "漫步在雲端",
+    "year": "1995",
+    "poster": "/yBwuXYGJfKfB3I9jaUu5JDl9QBu.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 424781,
+    "title": "抱歉打擾你",
+    "year": "2018",
+    "poster": "/luzJTJsX5izrNPdVqFfLNRRovDY.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 384680,
+    "title": "敵對分子",
+    "year": "2017",
+    "poster": "/rqoezyB51GfhiloOB5ZErg5HXas.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 445,
+    "title": "隱藏攝影機",
+    "year": "2005",
+    "poster": "/vSIGVNCLDnw1NYH8mgSrxC5jYQn.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 4520,
+    "title": "非常衝突",
+    "year": "2007",
+    "poster": "/y70r13kOHp7pcYToG25uwMYm562.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 532814,
+    "title": "壞種",
+    "year": "2018",
+    "poster": "/1m10QitDjpbZgFP1syXgVOv2pH7.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 486947,
+    "title": "厄夜追緝令",
+    "year": "2018",
+    "poster": "/cvYbJo6L743EJkE2MTqXEc8l0vH.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 38810,
+    "title": "非普通教慾",
+    "year": "2009",
+    "poster": "/w4LzJ2dVQIwxjnk5XDroYfH65bE.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 504253,
+    "title": "我想吃掉你的胰臟",
+    "year": "2018",
+    "poster": "/qkUuI3pf2nL9jWlvbXbEzjrisMs.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 9481,
+    "title": "人骨拼圖",
+    "year": "1999",
+    "poster": "/Ap6F74y4TIl6yVuj8uBqa8LyZbe.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 158445,
+    "title": "7號房的禮物",
+    "year": "2013",
+    "poster": "/au303zg1X2ovrOGBcfQjfeY7qcD.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 11423,
+    "title": "殺人回憶",
+    "year": "2003",
+    "poster": "/kqogKJXnv9aCZHjFHtVUt9KL64B.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 7350,
+    "title": "一路玩到掛",
+    "year": "2007",
+    "poster": "/1Xy5DXXiNEjsKCCRM522GCdE77U.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 600354,
+    "title": "父親",
+    "year": "2020",
+    "poster": "/arHAt8CHHDVhztFzKhs2AnMz5TR.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 256591,
+    "title": "決勝焦點",
+    "year": "2015",
+    "poster": "/vpRSvakhcnEE30F6LrHqsbj7JHs.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 11172,
+    "title": "K歌情人",
+    "year": "2007",
+    "poster": "/9MLJzyeUD0KN1JpdJMdC8i9lmY.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 13971,
+    "title": "野蠻公主",
+    "year": "2008",
+    "poster": "/xwbFEPubG4wroLDZdmTWRGNnnWf.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 641,
+    "title": "噩夢輓歌",
+    "year": "2000",
+    "poster": "/1tBO874iaE2DxrG6iDMWImiy0ag.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 674813,
+    "title": "幻愛",
+    "year": "2020",
+    "poster": "/56i8sj8mY9Wg48Gu9dJWk2AuSFC.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 530079,
+    "title": "乘浪之約",
+    "year": "2019",
+    "poster": "/nxF8RStBosTg7dJO0To6WkJvXuK.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 28,
+    "title": "現代啟示錄",
+    "year": "1979",
+    "poster": "/nxbxco1LNXKuqRQWp1sATJno2LZ.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 666277,
+    "title": "之前的我們",
+    "year": "2023",
+    "poster": "/ozCvP6clFleRPjmEOuVAkwRmqmm.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 334541,
+    "title": "海邊的曼徹斯特",
+    "year": "2016",
+    "poster": "/oUan7tHemqGnSMLIcIDPidvQ1he.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 345,
+    "title": "大開眼戒",
+    "year": "1999",
+    "poster": "/g7hnpZaG1CICx543H15i3huSlPd.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "tv",
+    "id": 19616,
+    "title": "圈套",
+    "year": "2000",
+    "poster": "/hbF3vrzwt6SW6CW8ziP5lZqZiCG.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 206487,
+    "title": "超時空攔截",
+    "year": "2014",
+    "poster": "/55GzVkmOP4GPHa38vrD6QWTDAWy.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "tv",
+    "id": 85586,
+    "title": "驗屍官",
+    "year": "2019",
+    "poster": "/7zEVxcNEDxVtRf29zvjjy6cazm4.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 65754,
+    "title": "龍紋身的女孩",
+    "year": "2011",
+    "poster": "/ni5TrQnPwnoxtagjlJdCnUPRVWq.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
     "id": 37710,
     "title": "色遇",
     "year": "2010",
