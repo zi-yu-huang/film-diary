@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Wish } from '~/composables/useSite'
-import { shuffle } from '~/lib/draw.mjs'
+import { drawWall } from '~/lib/draw.mjs'
 useHead({ title: '待看片單｜觀影紀錄' })
 const { wish } = useSite()
 const ready = wish.filter((w) => streams(w.offers).length)
@@ -14,24 +14,31 @@ const toggle = (t: string) => { chosen.value = chosen.value.includes(t) ? chosen
 const fits = (w: Wish) => !chosen.value.length || chosen.value.some((t) => (t === PAID ? paid(w) : streams(w.offers).includes(t)))
 const list = computed(() => wish.filter(fits))
 
-// 牆上的主角：從篩選後的片裡挑，優先挑現在就看得到的。每次打開都洗牌，「換一部」照洗好的順序走，全部看過一輪才會重複。
-// 網頁是預先產生好的，所以洗牌要等進到瀏覽器才做；洗好之前先不顯示，避免畫面閃一下換片。
-const order = ref(wish)
-const shuffled = ref(false)
-onMounted(() => { order.value = shuffle(wish); shuffled.value = true })
+// 牆上的主角：從篩選後的片裡挑，優先挑現在就看得到的。「換一部」每次都隨機抽，一輪內不重複；兩旁是另外抽的備選，點了就換成那部。
+// 網頁是預先產生好的，所以要等進到瀏覽器才抽；抽好之前先不顯示，避免畫面閃一下換片。
 const picks = computed(() => {
-  const all = order.value.filter(fits)
+  const all = wish.filter(fits)
   const now = all.filter((w) => streams(w.offers).length)
   return now.length ? now : all
 })
-const at = ref(0)
-watch(chosen, () => { at.value = 0 })
-const pick = computed(() => picks.value[at.value])
-const move = (n: number) => { const len = picks.value.length; at.value = (at.value + n + len) % len }
+const idOf = (w: Wish) => `${w.type}:${w.id}`
+const shuffled = ref(false)
+const pick = ref<Wish | null>(picks.value[0] || null)
+const sides = ref<Wish[]>(picks.value.slice(1, 3))
+let seen: string[] = []
+function draw(next?: Wish) {
+  const r = drawWall(picks.value, { next, current: pick.value, seen, key: idOf })
+  pick.value = r.main
+  sides.value = r.sides
+  seen = r.seen
+}
+onMounted(() => { draw(); shuffled.value = true })
+watch(chosen, () => { seen = []; draw() })
 const wall = computed(() => {
-  const p = picks.value
-  const around = p.length > 2 ? [-1, 0, 1] : p.length > 1 ? [0, 1] : p.length ? [0] : []
-  return around.map((step) => ({ step, w: p[(at.value + step + p.length) % p.length] }))
+  if (!pick.value) return []
+  const [a, b] = sides.value
+  return b ? [{ step: -1, w: a }, { step: 0, w: pick.value }, { step: 1, w: b }]
+    : a ? [{ step: 0, w: pick.value }, { step: 1, w: a }] : [{ step: 0, w: pick.value }]
 })
 </script>
 
@@ -51,13 +58,13 @@ const wall = computed(() => {
               <p class="kind">{{ join(pick.year, kindOf(pick)) }}</p>
               <OfferList :offers="pick.offers" />
               <div class="do">
-                <button v-if="picks.length > 1" class="btn" @click="move(1)">換一部</button>
+                <button v-if="picks.length > 1" class="btn" @click="draw()">換一部</button>
                 <a v-if="pick.offers.link" :href="pick.offers.link" target="_blank" rel="noopener">觀看連結</a>
               </div>
             </div>
           </div>
           <div v-if="wall.length" class="art">
-            <button v-for="{ step, w } in wall" :key="step" :class="{ main: !step, before: step < 0 }" :aria-label="step ? `改看${w.title}` : w.title" @click="move(step)">
+            <button v-for="{ step, w } in wall" :key="step" :class="{ main: !step, before: step < 0 }" :aria-label="step ? `改看${w.title}` : w.title" @click="step && draw(w)">
               <PosterImg :path="w.poster" :title="w.title" :size="step ? 342 : 500" framed eager />
               <span v-if="step" class="side"><strong>{{ w.title }}</strong>{{ offerLine(w.offers) }}</span>
             </button>

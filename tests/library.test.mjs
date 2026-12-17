@@ -88,3 +88,25 @@ test('待看片單洗牌：每部都在、不重複，原陣列不變', async ()
   assert.deepEqual([...out].sort(), [1, 2, 3, 4, 5])
   assert.notDeepEqual(out, list)
 })
+
+test('待看片單牆：換一部是隨機的，一輪內不重複，兩旁不會跟主角重複', async () => {
+  const { drawWall } = await import('../lib/draw.mjs')
+  const pool = [1, 2, 3, 4, 5].map((id) => ({ id }))
+  let state = drawWall(pool)
+  const mains = [state.main.id]
+  for (let i = 0; i < 4; i++) {
+    assert.equal(state.sides.length, 2)
+    assert.ok(!state.sides.some((s) => s.id === state.main.id))
+    assert.notEqual(state.sides[0].id, state.sides[1].id)
+    state = drawWall(pool, { current: state.main, seen: state.seen })
+    mains.push(state.main.id)
+  }
+  assert.deepEqual([...mains].sort(), [1, 2, 3, 4, 5])
+  // 一輪結束後重來，但不會馬上抽到剛剛那部
+  const again = drawWall(pool, { current: state.main, seen: state.seen })
+  assert.notEqual(again.main.id, state.main.id)
+  // 點兩旁的海報：直接換成那部
+  assert.equal(drawWall(pool, { next: pool[2] }).main.id, 3)
+  // 只有一部
+  assert.deepEqual(drawWall([{ id: 9 }]).sides, [])
+})
