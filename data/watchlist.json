@@ -1,6 +1,222 @@
 [
   {
     "type": "movie",
+    "id": 508,
+    "title": "愛是您・愛是我",
+    "year": "2003",
+    "poster": "/nB8wvhntaWFhIp9HSE1Oan7T858.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 111083,
+    "title": "屍物招領",
+    "year": "2012",
+    "poster": "/iyYp1lk18ApNrS4cCFeXPm3OAfX.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 310131,
+    "title": "女巫",
+    "year": "2016",
+    "poster": "/rsOXBPIhfa8av3mL0IQlOeyghQD.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 539,
+    "title": "驚魂記",
+    "year": "1960",
+    "poster": "/5TjGrbUCiAFBixRvAtjYFmWcBG7.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "tv",
+    "id": 245292,
+    "title": "致命遊戲",
+    "year": "2024",
+    "poster": "/gTMs89YC6HZjqWtgAKOLfaOCfGJ.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 777443,
+    "title": "電幻國度",
+    "year": "2025",
+    "poster": "/2HfKESEDlsOR4DLHlYoTalHoRzY.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 604079,
+    "title": "大競走",
+    "year": "2025",
+    "poster": "/1RSI8TEueajZeeLlxXtOcU4J6DE.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 97370,
+    "title": "肌膚之侵",
+    "year": "2014",
+    "poster": "/gaEjX5VHH1Gy9ksk5rfV28YsplV.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 9837,
+    "title": "埃及王子",
+    "year": "1998",
+    "poster": "/bgDhgghddniS1Nh3FSwCH3UyJNL.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 5876,
+    "title": "史蒂芬金之迷霧驚魂",
+    "year": "2007",
+    "poster": "/sb9Z9ZAr7h8LifqnExXYx5Ep1Fx.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 449459,
+    "title": "黑夜看守人",
+    "year": "2019",
+    "poster": "/pGyQgBXLpioEd3ZymzMSVYzApqG.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 630240,
+    "title": "鈦",
+    "year": "2021",
+    "poster": "/ouMDr5thH9LAznfHZPzCSbETs3Y.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 1018,
+    "title": "穆荷蘭大道",
+    "year": "2001",
+    "poster": "/zXO2GGwra3vuBnZgRAZMiOJs5jY.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 530385,
+    "title": "仲夏魘",
+    "year": "2019",
+    "poster": "/dWRmz9z0cbdKSUzjpfL1T7NZ5ni.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 38,
+    "title": "王牌冤家",
+    "year": "2004",
+    "poster": "/a10t6Etv9cHz5pTNl9RyqspbdnY.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 251,
+    "title": "第六感生死戀",
+    "year": "1990",
+    "poster": "/msN4rJum0l3r2d1rTWUzAmPUVeq.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 670,
+    "title": "原罪犯",
+    "year": "2003",
+    "poster": "/1Ct2u2ErXlXXDxTDvgqB00CTREt.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 210479,
+    "title": "失控",
+    "year": "2014",
+    "poster": "/wXxrInh5BnhKPQwsEbanvyJFaeW.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 1538,
+    "title": "落日殺神",
+    "year": "2004",
+    "poster": "/6iDsTyKkbGms9sFyydKOe9uALKp.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 974576,
+    "title": "秘密會議",
+    "year": "2024",
+    "poster": "/1BWhKsbUTiBD0WQhrOfQlU6zrc5.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 64682,
+    "title": "大亨小傳",
+    "year": "2013",
+    "poster": "/ee445lUmuJPEosi02avR1nCBi4.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 10096,
+    "title": "三十姑娘一朵花",
+    "year": "2004",
+    "poster": "/iNZdSIfhSCMtRILDNyhLn8UKeSG.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 587792,
+    "title": "棕櫚泉不思議",
+    "year": "2020",
+    "poster": "/d1r0Ad65sJvoiwn8OfcWM7aiIyi.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 62835,
+    "title": "黑蘭煞",
+    "year": "2011",
+    "poster": "/esgaU71LVR20CSzuOaFC0pM3vaP.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 1541,
+    "title": "末路狂花",
+    "year": "1991",
+    "poster": "/gcg7uU1pfszTcukhfFTTfQNJrL0.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 253454,
+    "title": "白雪公主殺人事件",
+    "year": "2014",
+    "poster": "/rhBaQbZ22RLo5JB7VjHy1aOv5AT.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 430214,
+    "title": "春宵苦短，少女前進吧！",
+    "year": "2017",
+    "poster": "/k4Z8P2TfUHTy04iiNoA0FzoZD1j.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
     "id": 42512,
     "title": "Die Nibelungen: Kriemhilds Rache",
     "year": "1924",
