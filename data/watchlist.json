@@ -1,6 +1,150 @@
 [
   {
     "type": "movie",
+    "id": 556984,
+    "title": "芝加哥七人案：驚世審判",
+    "year": "2020",
+    "poster": "/qeKWaEzFkrRefinVugkct5KYaRN.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 335984,
+    "title": "銀翼殺手2049",
+    "year": "2017",
+    "poster": "/dVLmr7nHOxI6iQNXtsfa1yrYO8Z.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 581528,
+    "title": "極惡對決",
+    "year": "2019",
+    "poster": "/nIHhXWxpc5ONaqHrLTUsU3PCFdv.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 342470,
+    "title": "生命中的燦爛時光",
+    "year": "2020",
+    "poster": "/4SafxuMKQiw4reBiWKVZJpJn80I.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 433808,
+    "title": "黑森靈",
+    "year": "2017",
+    "poster": "/a4SVAR6OPsRQy1hnTIdNaO1NyCa.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 27579,
+    "title": "完美狙擊",
+    "year": "2010",
+    "poster": "/y78XxwoXhczxEZHOvhjo343yPDk.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 622951,
+    "title": "陽光普照",
+    "year": "2019",
+    "poster": "/dWjEkeYrmijRKwIYMVDprYG6wz8.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 976893,
+    "title": "我的完美日常",
+    "year": "2023",
+    "poster": "/tDNdGHE6ByIMzuQl9bIOOHy323j.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 558449,
+    "title": "神鬼戰士II",
+    "year": "2024",
+    "poster": "/PulIVB3W999oXG6fzrwkzaX6Ze.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 648878,
+    "title": "瘋狂小鎮愛丁頓",
+    "year": "2025",
+    "poster": "/bbiQBrXfGYZKydcYgzcHE9oTyCU.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 1064213,
+    "title": "艾諾拉",
+    "year": "2024",
+    "poster": "/zt3iRbwMklKGDGx13nHt8b5Y0uT.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 122,
+    "title": "魔戒三部曲：王者再臨",
+    "year": "2003",
+    "poster": "/lgjEYpnVm5olPprvi8PPruLDorX.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 337170,
+    "title": "美國製造",
+    "year": "2017",
+    "poster": "/9gYwIdpeFvKxoCkR1OxV7zuBJEh.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 4771,
+    "title": "失蹤人口",
+    "year": "2007",
+    "poster": "/lTUIG4RxY2GKeK63G42DkwanShi.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 652783,
+    "title": "誤殺",
+    "year": "2019",
+    "poster": "/oPQOJzQqdiWP1CsOsMHJLgNuNtr.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 508442,
+    "title": "靈魂急轉彎",
+    "year": "2020",
+    "poster": "/7k7jBMtzu24Qrt0LuaLaU5mU1os.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "tv",
+    "id": 122400,
+    "title": "不可饶恕",
+    "year": "2002",
+    "poster": "/gVYtWk2vinCeMpGqoc8X14XaC9i.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
+    "id": 824,
+    "title": "紅磨坊",
+    "year": "2001",
+    "poster": "/kebXyFS3xkdQ5umwqVEuSNFyiUi.jpg",
+    "added": "2026-12-17"
+  },
+  {
+    "type": "movie",
     "id": 14337,
     "title": "迴轉時光機",
     "year": "2004",
