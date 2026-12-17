@@ -1,22 +1,38 @@
 <script setup lang="ts">
+import type { Wish } from '~/composables/useSite'
+import { shuffle } from '~/lib/draw.mjs'
 useHead({ title: '待看片單｜觀影紀錄' })
 const { wish } = useSite()
 const ready = wish.filter((w) => streams(w.offers).length)
 
-// 牆上的主角：優先挑現在就看得到的
-const picks = ready.length ? ready : wish
-const at = ref(0)
-const pick = computed(() => picks[at.value])
-const move = (n: number) => { at.value = (at.value + n + picks.length) % picks.length }
-const wall = computed(() => {
-  const around = picks.length > 2 ? [-1, 0, 1] : picks.length > 1 ? [0, 1] : picks.length ? [0] : []
-  return around.map((step) => ({ step, w: picks[(at.value + step + picks.length) % picks.length] }))
-})
-
+// 平台篩選可以複選：選了幾個平台，就列出在其中任一個看得到的片。什麼都不選等於全部。
 const PAID = '租借或購買'
-const tab = ref('全部')
-const tabs = ['全部', ...platformsIn(wish), ...(wish.some((w) => w.offers.rent.length || w.offers.buy.length) ? [PAID] : [])]
-const list = computed(() => wish.filter((w) => tab.value === '全部' || (tab.value === PAID ? w.offers.rent.length || w.offers.buy.length : streams(w.offers).includes(tab.value))))
+const paid = (w: Wish) => !!(w.offers.rent.length || w.offers.buy.length)
+const tabs = [...platformsIn(wish), ...(wish.some(paid) ? [PAID] : [])]
+const chosen = ref<string[]>([])
+const toggle = (t: string) => { chosen.value = chosen.value.includes(t) ? chosen.value.filter((x) => x !== t) : [...chosen.value, t] }
+const fits = (w: Wish) => !chosen.value.length || chosen.value.some((t) => (t === PAID ? paid(w) : streams(w.offers).includes(t)))
+const list = computed(() => wish.filter(fits))
+
+// 牆上的主角：從篩選後的片裡挑，優先挑現在就看得到的。每次打開都洗牌，「換一部」照洗好的順序走，全部看過一輪才會重複。
+// 網頁是預先產生好的，所以洗牌要等進到瀏覽器才做；洗好之前先不顯示，避免畫面閃一下換片。
+const order = ref(wish)
+const shuffled = ref(false)
+onMounted(() => { order.value = shuffle(wish); shuffled.value = true })
+const picks = computed(() => {
+  const all = order.value.filter(fits)
+  const now = all.filter((w) => streams(w.offers).length)
+  return now.length ? now : all
+})
+const at = ref(0)
+watch(chosen, () => { at.value = 0 })
+const pick = computed(() => picks.value[at.value])
+const move = (n: number) => { const len = picks.value.length; at.value = (at.value + n + len) % len }
+const wall = computed(() => {
+  const p = picks.value
+  const around = p.length > 2 ? [-1, 0, 1] : p.length > 1 ? [0, 1] : p.length ? [0] : []
+  return around.map((step) => ({ step, w: p[(at.value + step + p.length) % p.length] }))
+})
 </script>
 
 <template>
@@ -24,13 +40,13 @@ const list = computed(() => wish.filter((w) => tab.value === '全部' || (tab.va
     <section class="room">
       <div class="wrap">
         <SiteHeader />
-        <div class="top">
+        <div class="top" :class="{ settling: !shuffled }">
           <div class="text">
             <h1>待看片單</h1>
             <p v-if="wish.length" class="lead">我想看的 {{ wish.length }} 部，<br>其中 {{ ready.length }} 部串流平台就看得到。</p>
             <p v-else class="lead">片單現在是空的，<br>加入想看的作品後會掛在這裡。</p>
             <div v-if="pick" class="pick-of">
-              <p class="muted">不知道看什麼，就看這部</p>
+              <p class="muted">{{ chosen.length ? `從 ${chosen.join('、')} 裡挑這部` : '不知道看什麼，就看這部' }}</p>
               <h2>{{ pick.title }}</h2>
               <p class="kind">{{ join(pick.year, kindOf(pick)) }}</p>
               <OfferList :offers="pick.offers" />
@@ -53,7 +69,8 @@ const list = computed(() => wish.filter((w) => tab.value === '全部' || (tab.va
 
     <main v-if="wish.length" class="wrap all">
       <div class="tabs" role="group" aria-label="平台">
-        <button v-for="t in tabs" :key="t" class="tab" :aria-pressed="tab === t" @click="tab = t">{{ t }}</button>
+        <button class="tab" :aria-pressed="!chosen.length" @click="chosen = []">全部</button>
+        <button v-for="t in tabs" :key="t" class="tab" :aria-pressed="chosen.includes(t)" @click="toggle(t)">{{ t }}</button>
       </div>
       <div class="grid">
         <article v-for="w in list" :key="`${w.type}:${w.id}`">
@@ -71,6 +88,8 @@ const list = computed(() => wish.filter((w) => tab.value === '全部' || (tab.va
 
 <style scoped>
 .room > .wrap { padding-bottom: 64px; }
+.top { transition: opacity .3s; }
+.top.settling { opacity: 0; }
 .top { display: flex; flex-wrap: wrap; gap: 48px 64px; align-items: flex-end; padding-top: 36px; }
 .text { flex: 1 1 360px; min-width: 0; }
 h1 { font-weight: 900; font-size: clamp(72px, 9.7vw, 132px); line-height: 1.05; letter-spacing: -.02em; white-space: nowrap; color: var(--green); }

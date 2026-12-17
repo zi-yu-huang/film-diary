@@ -79,3 +79,12 @@ test('一次加入多部：只留電影影集，年份相符的排前面', async
   assert.deepEqual(rankHits(res).map((h) => h.id), [1, 2])
   assert.equal(rankHits(res)[1].poster, '/p.jpg')
 })
+
+test('待看片單洗牌：每部都在、不重複，原陣列不變', async () => {
+  const { shuffle } = await import('../lib/draw.mjs')
+  const list = [1, 2, 3, 4, 5]
+  const out = shuffle(list, () => 0)
+  assert.deepEqual(list, [1, 2, 3, 4, 5])
+  assert.deepEqual([...out].sort(), [1, 2, 3, 4, 5])
+  assert.notDeepEqual(out, list)
+})
