@@ -59,3 +59,23 @@ test('抽票：條件都要符合，沒有平台的抽不到，不連續抽到�
   assert.equal(drawOne([all[0]], 'a').id, 'a')
   assert.equal(drawOne([], ''), null)
 })
+
+test('一次加入多部：拆行、去清單符號、抓年份、去重複', async () => {
+  const { parseTitleList } = await import('../lib/tmdb.mjs')
+  assert.deepEqual(parseTitleList('1. 讓子彈飛 (2010)\nBlade Runner 2049\n- 寄生上流（2019）\n\n  • 沙丘\n沙丘\n2046\nDune (2021)'), [
+    { query: '讓子彈飛', year: '2010' }, { query: 'Blade Runner 2049', year: '' }, { query: '寄生上流', year: '2019' }, { query: '沙丘', year: '' },
+    { query: '2046', year: '' }, { query: 'Dune', year: '2021' }
+  ])
+})
+
+test('一次加入多部：只留電影影集，年份相符的排前面', async () => {
+  const { rankHits } = await import('../lib/tmdb.mjs')
+  const res = { results: [
+    { media_type: 'movie', id: 1, title: '沙丘', release_date: '1984-12-14' },
+    { media_type: 'person', id: 9, name: '某人' },
+    { media_type: 'movie', id: 2, title: '沙丘', release_date: '2021-09-15', poster_path: '/p.jpg' }
+  ] }
+  assert.deepEqual(rankHits(res, '2021').map((h) => h.id), [2, 1])
+  assert.deepEqual(rankHits(res).map((h) => h.id), [1, 2])
+  assert.equal(rankHits(res)[1].poster, '/p.jpg')
+})

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Wish, WishItem } from '~/composables/useSite'
+import { parseTitleList, findTitle } from '~/lib/tmdb.mjs'
 
 useHead({ title: '新增待看｜觀影紀錄', meta: [{ name: 'robots', content: 'noindex' }] })
 const site = useSite()
@@ -45,6 +46,50 @@ async function change(w: WishItem) {
   } catch (err) { notice.value = (err as Error).message }
   working.value = working.value.filter((k) => k !== key(w))
 }
+// ---- 一次加入多部：貼一串片名，查好之後一次存 ----
+const tmdbKey = useRuntimeConfig().public.tmdbKey as string
+const MAX = 50
+interface Row { query: string; year: string; hits: WishItem[]; pick: number; state: 'loading' | 'done' | 'error' }
+const bulkText = ref('')
+const rows = ref<Row[]>([])
+const finding = ref(false)
+const saving = ref(false)
+const bulkNote = ref('')
+const picked = (r: Row) => (r.pick >= 0 ? r.hits[r.pick] : undefined)
+const chosen = computed(() => rows.value.map(picked).filter((w): w is WishItem => !!w && !gh.has(w))
+  .filter((w, i, all) => all.findIndex((x) => key(x) === key(w)) === i))
+
+async function bulkFind() {
+  const list = parseTitleList(bulkText.value)
+  if (!list.length) { bulkNote.value = '先貼上片名，一行一部。'; return }
+  bulkNote.value = list.length > MAX ? `一次最多查 ${MAX} 部，先查前 ${MAX} 部。` : ''
+  rows.value = list.slice(0, MAX).map((t) => ({ ...t, hits: [], pick: -1, state: 'loading' as const }))
+  finding.value = true
+  let next = 0
+  // 同時查 3 部，不會一下子把 TMDB 的額度用完
+  const worker = async () => {
+    while (next < rows.value.length) {
+      const r = rows.value[next++]
+      try { r.hits = await findTitle(r, tmdbKey); r.pick = r.hits.length ? 0 : -1; r.state = 'done' } catch { r.state = 'error' }
+    }
+  }
+  await Promise.all([worker(), worker(), worker()])
+  finding.value = false
+}
+async function bulkSave() {
+  const items = chosen.value
+  if (!items.length) return
+  saving.value = true
+  bulkNote.value = ''
+  try {
+    await gh.addMany(items)
+    bulkNote.value = `已加入 ${items.length} 部，公開頁面約一兩分鐘後更新。`
+    rows.value = []
+    bulkText.value = ''
+  } catch (err) { bulkNote.value = (err as Error).message }
+  saving.value = false
+}
+
 async function rebuild() {
   try { await gh.rebuild(); notice.value = '已開始更新，約一兩分鐘後完成。' } catch (err) { notice.value = (err as Error).message }
 }
@@ -92,6 +137,33 @@ const updated = computed(() => new Intl.DateTimeFormat('zh-TW', { timeZone: 'Asi
               <button :class="gh.has(w) ? 'done' : 'btn'" :aria-pressed="gh.has(w)" :disabled="working.includes(key(w))" @click="change(w)">{{ working.includes(key(w)) ? '儲存中…' : gh.has(w) ? '已加入' : '加入待看' }}</button>
             </div>
           </div>
+
+          <section class="bulk">
+            <h2>一次加入多部</h2>
+            <label for="bulk" class="muted">一行一部片名。同名的片可以在後面加年份，例如「沙丘 (2021)」</label>
+            <textarea id="bulk" v-model="bulkText" rows="6" spellcheck="false" :disabled="!enabled || finding" placeholder="讓子彈飛&#10;寄生上流&#10;沙丘 (2021)" />
+            <button class="btn-line" :disabled="!enabled || finding || !bulkText.trim()" @click="bulkFind">{{ finding ? '查詢中…' : '查詢這些片' }}</button>
+            <div v-if="rows.length" class="picks">
+              <div v-for="(r, i) in rows" :key="i" class="match" :class="{ off: !picked(r) || gh.has(picked(r)!) }">
+                <span class="thumb"><PosterImg v-if="picked(r)" :path="picked(r)!.poster" :title="picked(r)!.title" :size="92" decorative /></span>
+                <div class="what">
+                  <span class="muted">{{ r.query }}{{ r.year ? `（${r.year}）` : '' }}</span>
+                  <span v-if="r.state === 'loading'">查詢中…</span>
+                  <span v-else-if="r.state === 'error'" class="bad">查不到資料，等一下再試試</span>
+                  <span v-else-if="!r.hits.length" class="bad">找不到，試試原文片名</span>
+                  <template v-else>
+                    <select v-model="r.pick" :aria-label="`「${r.query}」要加入哪一部`">
+                      <option v-for="(h, j) in r.hits" :key="key(h)" :value="j">{{ h.title }}（{{ join(h.year, kindOf(h)) }}）</option>
+                      <option :value="-1">不加入</option>
+                    </select>
+                    <span v-if="picked(r) && gh.has(picked(r)!)" class="muted">已經在片單裡</span>
+                  </template>
+                </div>
+              </div>
+            </div>
+            <button v-if="rows.length && !finding" class="btn" :disabled="!chosen.length || saving" @click="bulkSave">{{ saving ? '儲存中…' : chosen.length ? `全部加入（${chosen.length} 部）` : '沒有要加入的片' }}</button>
+            <p class="notice" role="status">{{ bulkNote }}</p>
+          </section>
         </main>
         <aside>
           <section>
@@ -153,5 +225,15 @@ aside .muted { margin: 4px 0 12px; font-size: 14px; }
 .row button { min-height: 44px; padding: 0 4px; color: var(--muted); font-size: 14px; }
 .check { display: flex; align-items: center; gap: 12px; min-height: 40px; }
 .check input { width: 19px; height: 19px; margin: 0; accent-color: var(--green); }
+.bulk { margin-top: 64px; padding-top: 40px; border-top: 1px solid rgba(18, 32, 29, .14); }
+.bulk > label { display: block; margin: 6px 0 10px; font-size: 14px; }
+.bulk textarea { display: block; width: 100%; padding: 14px 18px; border: 0; background: #fff; font: 400 17px/1.6 var(--sans); resize: vertical; }
+.bulk > button { margin-top: 16px; }
+.picks { display: grid; gap: 14px; margin-top: 26px; }
+.match { display: flex; align-items: center; gap: 14px; }
+.match.off { opacity: .55; }
+.match .thumb { width: 44px; min-height: 1px; }
+.match select { max-width: 100%; min-height: 40px; margin-top: 2px; font: 700 16px var(--serif); }
+.bad { color: var(--red); font-size: 14px; font-weight: 700; }
 .out { min-height: 44px; margin-left: 18px; padding: 0 4px; color: var(--muted); }
 </style>

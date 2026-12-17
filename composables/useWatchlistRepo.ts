@@ -8,6 +8,8 @@ const same = (a: WishItem, b: WishItem) => a.type === b.type && a.id === b.id
 const encode = (s: string) => btoa(Array.from(new TextEncoder().encode(s), (c) => String.fromCharCode(c)).join(''))
 const decode = (s: string) => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, '')), (c) => c.charCodeAt(0)))
 
+const toItem = (w: WishItem): WishItem => ({ type: w.type, id: w.id, title: w.title, year: w.year, poster: w.poster, added: new Date().toISOString().slice(0, 10) })
+
 class GitHubError extends Error { constructor(public status: number) { super(`GitHub ${status}`) } }
 
 // 待看片單存在 GitHub 儲存庫裡。token 只留在這個瀏覽器，只會傳給 api.github.com。
@@ -93,8 +95,10 @@ export function useWatchlistRepo() {
     saved: () => remember.get(TOKEN, ''),
     disconnect() { remember.remove(TOKEN); token.value = ''; connected.value = false; list.value = [] },
     has: (w: WishItem) => list.value.some((x) => same(x, w)),
-    add: (w: WishItem) => change(`待看片單：加入 ${w.title}`, (now) => now.some((x) => same(x, w)) ? now : [
-      { type: w.type, id: w.id, title: w.title, year: w.year, poster: w.poster, added: new Date().toISOString().slice(0, 10) }, ...now]),
+    add: (w: WishItem) => change(`待看片單：加入 ${w.title}`, (now) => now.some((x) => same(x, w)) ? now : [toItem(w), ...now]),
+    // 一次加入多部只存一次，GitHub 上也只有一筆修改
+    addMany: (ws: WishItem[]) => change(`待看片單：一次加入 ${ws.length} 部`, (now) => [
+      ...ws.filter((w, i) => !now.some((x) => same(x, w)) && ws.findIndex((y) => same(y, w)) === i).map(toItem), ...now]),
     remove: (w: WishItem) => change(`待看片單：移除 ${w.title}`, (now) => now.filter((x) => !same(x, w))),
     async rebuild() {
       try { await call('/actions/workflows/deploy.yml/dispatches', { method: 'POST', body: JSON.stringify({ ref: branch }) }) }
