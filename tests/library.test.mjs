@@ -1,0 +1,61 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { fromNotion, mergeRewatches, candidates, unwatched, blocksToText } from '../lib/library.mjs'
+import { toOffers, platformName } from '../lib/tmdb.mjs'
+import { matching, drawOne } from '../lib/draw.mjs'
+
+const row = (o) => ({ pageId: o.title + o.date, edited: 'x', title: '', director: '', date: '', year: '', rating: 0, category: '電影', genres: [], imdb: 0, cast: '', music: '', awards: '', ...o })
+
+test('讀懂 Notion 的欄位，數字和選單兩種評分都可以', () => {
+  const t = (s) => [{ plain_text: s }]
+  const page = (rating) => ({ id: '1', last_edited_time: 'e', properties: {
+    片名: { type: 'title', title: t('讓子彈飛') }, 導演: { type: 'rich_text', rich_text: t('姜文') },
+    觀看時間: { type: 'date', date: { start: '2026-10-30T20:00:00+08:00' } }, 年份: { type: 'number', number: 2010 },
+    評分: rating, 類型: { type: 'multi_select', multi_select: [{ name: '喜劇' }, { name: '動作' }] }, 分類: { type: 'select', select: { name: '電影' } } } })
+  const a = fromNotion(page({ type: 'select', select: { name: '4.5' } }))
+  assert.deepEqual([a.title, a.date, a.year, a.rating, a.genres, a.imdb, a.cast], ['讓子彈飛', '2026-10-30', '2010', 4.5, ['喜劇', '動作'], 0, ''])
+  assert.equal(fromNotion(page({ type: 'number', number: 5 })).rating, 5)
+})
+
+test('重看合併成一部，日期新的在前，空欄位用舊的補', () => {
+  const [m, ...rest] = mergeRewatches([
+    row({ title: 'A', year: '2010', date: '2019-02-23', rating: 4, director: '甲' }),
+    row({ title: 'A', year: '2010', date: '2026-10-30', rating: 5 })])
+  assert.equal(rest.length, 0)
+  assert.deepEqual([m.dates, m.rating, m.director, m.pages.length], [['2026-10-30', '2019-02-23'], 5, '甲', 2])
+})
+
+test('同名但不同年份，或一部電影一部影集，不合併', () => {
+  assert.equal(mergeRewatches([row({ title: 'A', year: '1990' }), row({ title: 'A', year: '2020' })]).length, 2)
+  assert.equal(mergeRewatches([row({ title: 'A' }), row({ title: 'A', category: '韓劇' })]).length, 2)
+})
+
+test('片名候選、看過的離開待看片單、心得文字', () => {
+  assert.deepEqual(candidates('祕密 (影集)'), ['祕密 (影集)', '祕密', '秘密 (影集)', '秘密'])
+  assert.deepEqual(unwatched([{ type: 'movie', id: 1 }, { type: 'tv', id: 1 }], [{ title: 'X', category: '電影', year: '', tmdb: { type: 'movie', id: 1 } }]), [{ type: 'tv', id: 1 }])
+  const w = [{ type: 'movie', id: 9, title: 'A', year: '2025' }]
+  assert.equal(unwatched(w, [{ title: 'A', category: '電影', year: '2024', tmdb: null }]).length, 0)
+  assert.equal(unwatched(w, [{ title: 'A', category: '電影', year: '1990', tmdb: null }]).length, 1)
+  assert.equal(blocksToText([{ type: 'paragraph', paragraph: { rich_text: [{ plain_text: '好看' }] } }, { type: 'divider', divider: {} }]), '好看')
+})
+
+test('平台只看台灣，名稱統一、不重複', () => {
+  const o = toOffers({ results: { US: { flatrate: [{ provider_name: 'Hulu' }] }, TW: { link: 'L', flatrate: [{ provider_name: 'Netflix' }, { provider_name: 'Netflix Standard with Ads' }, { provider_name: 'Disney Plus' }], rent: [{ provider_name: 'Apple TV' }] } } })
+  assert.deepEqual(o, { sub: ['Netflix', 'Disney+'], free: [], rent: ['Apple TV'], buy: [], link: 'L' })
+  assert.deepEqual(toOffers(null).sub, [])
+  assert.equal(platformName('Apple TV Plus'), 'Apple TV+')
+})
+
+test('抽票：條件都要符合，沒有平台的抽不到，不連續抽到同一部', () => {
+  const m = (id, o) => ({ id, rating: 5, imdb: 7, genres: ['劇情'], director: '甲', kind: '電影', offers: { sub: ['Netflix'], free: [] }, ...o })
+  const all = [m('a'), m('b', { offers: undefined }), m('c', { rating: 3, imdb: 9 }), m('d', { genres: ['喜劇'], director: 'Bong', offers: { sub: ['KKTV'], free: [] } })]
+  const pick = (c) => matching(all, { have: [], taste: 'mine', kind: '', genre: '', director: '', ...c }, (x) => x.kind).map((x) => x.id)
+  assert.deepEqual(pick({}), ['a', 'd'])
+  assert.deepEqual(pick({ taste: 'imdb' }), ['c'])
+  assert.deepEqual(pick({ have: ['KKTV'] }), ['d'])
+  assert.deepEqual(pick({ director: 'bong', genre: '喜劇' }), ['d'])
+  assert.deepEqual(pick({ kind: '影集' }), [])
+  for (let i = 0; i < 50; i++) assert.equal(drawOne([all[0], all[3]], 'a').id, 'd')
+  assert.equal(drawOne([all[0]], 'a').id, 'a')
+  assert.equal(drawOne([], ''), null)
+})

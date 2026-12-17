@@ -1,0 +1,77 @@
+# 觀影紀錄
+
+我看過的電影與影集、待看片單，還有「今晚看什麼」抽電影票。用 Nuxt 3 產生靜態網站，放在 GitHub Pages，沒有後端也沒有資料庫。
+
+| 頁面 | 網址 | 內容 |
+|---|---|---|
+| 看過 | `/` | 最近的滿分、私藏的滿分、歷年觀賞 |
+| 待看片單 | `/wish` | 想看的作品，和台灣哪個平台看得到 |
+| 今晚看什麼 | `/tonight` | 依平台、高分、類型、導演抽一部；也能用片名查平台 |
+| 管理 | `/admin` | 新增、移除待看。不在選單上，要直接輸入網址 |
+
+## 資料怎麼來
+
+```
+Notion（評分、心得）─┐
+data/watchlist.json ─┼─ scripts/sync.mjs ─ data/generated/site.json ─ 靜態網站
+TMDB（海報、平台）───┘
+```
+
+GitHub 每 4 小時自動跑一次；在 `/admin` 修改片單，或把程式推上 `main`，也會馬上重跑。
+
+- **評分和心得**：照舊寫在 Notion。頁面裡的文字會**公開**顯示成心得（先模糊，點了才看得到）。
+- **重看**：同片名、同年份的紀錄會合併成一部，日期都留著。
+- **待看 → 看過**：作品出現在 Notion 後，就會自動離開待看片單。
+- **抽票**：高分是指我給 4.5 以上，或 IMDb 8 以上。要改在 `lib/draw.mjs`；門檻調低的話，`scripts/sync.mjs` 的 `high` 也要一起改。
+- **Notion 欄位名稱**：有改的話，改 `lib/library.mjs` 的 `fromNotion`。
+
+## 在自己的電腦上看
+
+```bash
+npm install
+npm run sync    # 讀 Notion 和 TMDB。第一次要讀每一頁的心得，大約 3 分鐘
+npm run dev     # http://localhost:3000
+```
+
+`.env` 的欄位見 `.env.example`。Notion 連不上時，執行 `node check-notion.mjs` 檢查。
+
+## 第一次部署
+
+1. 在 GitHub 建一個**公開**的空儲存庫（免費方案的 Pages 需要公開）。
+2. 儲存庫 Settings → Pages → Source 選 **GitHub Actions**。
+3. Settings → Secrets and variables → Actions：
+   - **Secrets** 分頁加三個：`NOTION_TOKEN`、`NOTION_MOVIE_DB`、`TMDB_API_KEY`
+   - **Variables** 分頁加一個：`TMDB_PUBLIC_KEY`
+4. 只推 `main`：
+
+   ```bash
+   git remote add origin https://github.com/你的帳號/儲存庫名稱.git
+   git push -u origin main
+   ```
+
+   不要用 `git push --all`：`travel-backup` 分支是舊的旅遊版，裡面有帳目和照片，只留在自己電腦上。
+
+5. 到 Actions 分頁看它跑完，網址會顯示在那裡。
+
+`TMDB_PUBLIC_KEY` 會放進網頁，任何人都看得到，給訪客搜尋用。請另外申請一組，不要跟 `TMDB_API_KEY` 共用，被濫用時才能單獨換掉。
+
+## 登入 /admin
+
+到 GitHub → Settings → Developer settings → Fine-grained tokens 建一組：
+
+- Repository access：只選這個儲存庫
+- Permissions：**Contents** 和 **Actions** 都選 Read and write
+
+把它貼進 `/admin`。它只存在那個瀏覽器，只會傳給 GitHub。換裝置要再貼一次；不用時按「中斷連線」。
+
+## 小提醒
+
+- 公開儲存庫如果 60 天沒有任何更新，GitHub 會暫停定時執行，到 Actions 分頁按一下就會恢復。
+- 更新失敗時，網站會維持上一次成功的樣子。
+- 平台資料來自 JustWatch（透過 TMDB），friDay影音、MyVideo、Hami Video 可能不完整。頁尾的來源標示是使用條款要求，不要拿掉。
+
+## 測試
+
+```bash
+npm test
+```
