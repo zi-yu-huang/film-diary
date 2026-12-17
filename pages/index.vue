@@ -42,6 +42,9 @@ const list = computed(() => {
 const left = computed(() => Math.max(0, list.value.length - limit.value))
 
 const shelf = ref<HTMLElement>()
+const bars = ref<HTMLElement>()
+// 手機上長條圖放不下，捲到最右邊（最近的年份）
+onMounted(() => { if (bars.value) bars.value.scrollLeft = bars.value.scrollWidth })
 function showFive() {
   Object.assign(f, { year: '', category: '全部', genre: '', rating: '5', query: '' })
   shelf.value?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
@@ -95,12 +98,10 @@ function showFive() {
       <div class="years">
         <div class="intro">
           <h2>歷年觀賞</h2>
-          <div class="wide">
-            <p class="muted">點年份，看那一年的作品。<br>長條越高，那年看得越多。</p>
-            <button class="all" :aria-pressed="!f.year" @click="f.year = ''">全部年份，{{ all.length }} 部</button>
-          </div>
+          <p class="muted wide">點年份，看那一年的作品。<br>長條越高，那年看得越多。</p>
+          <button class="all" :aria-pressed="!f.year" @click="f.year = ''">全部年份，{{ all.length }} 部</button>
         </div>
-        <div class="bars wide" role="group" aria-label="年份">
+        <div ref="bars" class="bars" role="group" aria-label="年份">
           <button v-for="y in years" :key="y" :aria-pressed="f.year === y" :aria-label="`${y} 年，${counts[y]} 部`" @click="f.year = f.year === y ? '' : y">
             <span class="n">{{ counts[y] }}</span>
             <span class="stick" :style="{ height: `${Math.max(3, Math.round(counts[y] / most * 96))}px` }" />
@@ -114,7 +115,6 @@ function showFive() {
           <button v-for="c in categories" :key="c" class="tab" :aria-pressed="f.category === c" @click="f.category = c">{{ c }}</button>
         </div>
         <div class="selects">
-          <label class="narrow">年份 <select v-model="f.year" class="pick"><option value="">全部</option><option v-for="y in [...years].reverse()" :key="y">{{ y }}</option></select></label>
           <label>類型 <select v-model="f.genre" class="pick"><option value="">全部</option><option v-for="g in genres" :key="g">{{ g }}</option></select></label>
           <label>評分 <select v-model="f.rating" class="pick"><option value="">全部</option><option v-for="r in ratings" :key="r" :value="String(r)">{{ r.toFixed(1) }}</option></select></label>
           <label>排列 <select v-model="f.sort" class="pick"><option value="date">最近看的</option><option value="score">評分高到低</option></select></label>
@@ -228,11 +228,12 @@ small { font-size: 13px; color: var(--muted); }
 .rows .score { font-size: 24px; min-width: 38px; }
 .more { text-align: center; margin-top: 48px; }
 
-/* 手機不放長條圖，年份改用下拉選單 */
-.narrow { display: none; }
+/* 手機的長條圖可以左右滑，一打開就停在最近的年份 */
 @media (max-width: 700px) {
   .wide { display: none; }
-  .narrow { display: inline; }
+  .bars { flex-basis: 100%; overflow-x: auto; scrollbar-width: none; padding-top: 4px; mask-image: linear-gradient(to right, transparent, #000 40px); }
+  .bars::-webkit-scrollbar { display: none; }
+  .bars button { flex: 0 0 58px; min-height: 44px; }
   .tools { width: 100%; }
   .find { flex: 1 1 auto; }
 }
