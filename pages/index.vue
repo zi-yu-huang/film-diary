@@ -156,8 +156,9 @@ function showFive() {
 
 <style scoped>
 .gallery { background: radial-gradient(ellipse 26% 50% at 24% 62%, rgba(255, 255, 255, .95), transparent), radial-gradient(ellipse 30% 50% at 80% 60%, rgba(255, 255, 255, .9), transparent), linear-gradient(#d6dadb, #e2e5e6 60%, #d3d7d8); }
-.gallery > .wrap { padding-bottom: 64px; }
-h1 { font-weight: 900; font-size: clamp(72px, 21.5vw, 284px); line-height: 1.08; letter-spacing: -.02em; white-space: nowrap; color: var(--green); }
+.gallery > .wrap { padding-bottom: 64px; container-type: inline-size; }
+/* 四個字、每字寬 1em 減字距 .02em，共 3.92em：字級 = 內容寬 ÷ 3.92，標題剛好撐滿 */
+h1 { font-weight: 900; font-size: calc(100cqw / 3.92); line-height: 1.08; letter-spacing: -.02em; white-space: nowrap; color: var(--green); }
 .hang { display: flex; flex-wrap: wrap; gap: 40px 52px; align-items: flex-start; }
 .big { flex: 0 1 min(350px, 70vw); margin: clamp(-56px, calc(18px - 5.5vw), 0px) 0 0 clamp(0px, 3vw, 40px); position: relative; }
 .label { flex: 1 1 250px; padding-top: 34px; min-width: 0; }
