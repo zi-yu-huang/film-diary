@@ -1,5 +1,13 @@
 [
   {
+    "type": "movie",
+    "id": 330298,
+    "title": "桃色兇車",
+    "year": "2015",
+    "poster": "/2qC75A7465YLcWeGYvw3iD8IVnz.jpg",
+    "added": "2026-12-24"
+  },
+  {
     "type": "tv",
     "id": 98510,
     "title": "全知之城",
