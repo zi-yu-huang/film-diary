@@ -1,6 +1,102 @@
 [
   {
     "type": "movie",
+    "id": 7304,
+    "title": "奪命鎗火",
+    "year": "2006",
+    "poster": "/pVOgYMPkblBUFMZCxthsgzS7Z7A.jpg",
+    "added": "2026-12-24"
+  },
+  {
+    "type": "movie",
+    "id": 18940,
+    "title": "Secret Défense",
+    "year": "2008",
+    "poster": "/6wLYPVWrxSO9APyK8y8i3Prx1g3.jpg",
+    "added": "2026-12-24"
+  },
+  {
+    "type": "movie",
+    "id": 541134,
+    "title": "死亡天使",
+    "year": "2022",
+    "poster": "/7OORUAqs2fkeX3S6GOawcpZWYJD.jpg",
+    "added": "2026-12-24"
+  },
+  {
+    "type": "tv",
+    "id": 69889,
+    "title": "王牌詐妻",
+    "year": "2017",
+    "poster": "/1nezOc66ykPbbUbZGlfjuJaJH2d.jpg",
+    "added": "2026-12-24"
+  },
+  {
+    "type": "tv",
+    "id": 213150,
+    "title": "「FLAGLIA」～夏天的故事～",
+    "year": "2023",
+    "poster": "/a0jL8R7AGXP53VAwziBdRjkKy6e.jpg",
+    "added": "2026-12-24"
+  },
+  {
+    "type": "movie",
+    "id": 28213,
+    "title": "春天的故事",
+    "year": "1990",
+    "poster": "/b661WYAO7liem2Lm6cC4KVty47s.jpg",
+    "added": "2026-12-24"
+  },
+  {
+    "type": "movie",
+    "id": 10239,
+    "title": "秋天的故事",
+    "year": "1998",
+    "poster": "/8CDfpmM55WWY2yRehyPMygYnvFh.jpg",
+    "added": "2026-12-24"
+  },
+  {
+    "type": "movie",
+    "id": 10241,
+    "title": "冬天的故事",
+    "year": "1992",
+    "poster": "/lC0qxCIBnIikJdqVT3Ampsf5XqL.jpg",
+    "added": "2026-12-24"
+  },
+  {
+    "type": "movie",
+    "id": 76,
+    "title": "愛在黎明破曉時",
+    "year": "1995",
+    "poster": "/wxLsKxtPl3PRqdXnZkiX8ZVPgKX.jpg",
+    "added": "2026-12-24"
+  },
+  {
+    "type": "movie",
+    "id": 80,
+    "title": "愛在日落巴黎時",
+    "year": "2004",
+    "poster": "/yXrlCrCfr45Vaqq2uURcusRhSvY.jpg",
+    "added": "2026-12-24"
+  },
+  {
+    "type": "movie",
+    "id": 132344,
+    "title": "愛在午夜希臘時",
+    "year": "2013",
+    "poster": "/KCCslcJC50JQCwIWzBrDMOeJIe.jpg",
+    "added": "2026-12-24"
+  },
+  {
+    "type": "movie",
+    "id": 2288,
+    "title": "偷情",
+    "year": "2004",
+    "poster": "/fGGaokx4k00S0J603VG53Qlr9jz.jpg",
+    "added": "2026-12-24"
+  },
+  {
+    "type": "movie",
     "id": 253254,
     "title": "在我消失之前",
     "year": "2014",
