@@ -1,6 +1,14 @@
 [
   {
     "type": "movie",
+    "id": 11096,
+    "title": "捉迷藏",
+    "year": "2005",
+    "poster": "/3ZGonOtS3wK3P8xmrVOYx2YaCRs.jpg",
+    "added": "2026-12-24"
+  },
+  {
+    "type": "movie",
     "id": 73861,
     "title": "一部塞爾維亞電影",
     "year": "2010",
