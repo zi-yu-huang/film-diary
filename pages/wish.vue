@@ -11,7 +11,13 @@ const paid = (w: Wish) => !!(w.offers.rent.length || w.offers.buy.length)
 const tabs = [...platformsIn(wish), ...(wish.some(paid) ? [PAID] : [])]
 const chosen = ref<string[]>([])
 const toggle = (t: string) => { chosen.value = chosen.value.includes(t) ? chosen.value.filter((x) => x !== t) : [...chosen.value, t] }
-const fits = (w: Wish) => !chosen.value.length || chosen.value.some((t) => (t === PAID ? paid(w) : streams(w.offers).includes(t)))
+// 類型篩選只能單選：全部、電影或影集，和平台篩選一起套用。
+const KINDS = ['電影', '影集'] as const
+const kinds = KINDS.filter((k) => wish.some((w) => kindOf(w) === k))
+const kind = ref('')
+const count = (k: string) => wish.filter((w) => kindOf(w) === k).length
+const fits = (w: Wish) => (!kind.value || kindOf(w) === kind.value)
+  && (!chosen.value.length || chosen.value.some((t) => (t === PAID ? paid(w) : streams(w.offers).includes(t))))
 const list = computed(() => wish.filter(fits))
 
 // 牆上的主角：從篩選後的片裡挑，優先挑現在就看得到的。「換一部」每次都隨機抽，一輪內不重複；兩旁是另外抽的備選，點了就換成那部。
@@ -33,7 +39,7 @@ function draw(next?: Wish) {
   seen = r.seen
 }
 onMounted(() => { draw(); shuffled.value = true })
-watch(chosen, () => { seen = []; draw() })
+watch([chosen, kind], () => { seen = []; draw() })
 const wall = computed(() => {
   if (!pick.value) return []
   const [a, b] = sides.value
@@ -53,7 +59,7 @@ const wall = computed(() => {
             <p v-if="wish.length" class="lead">我想看的 {{ wish.length }} 部，<br>其中 {{ ready.length }} 部串流平台就看得到。</p>
             <p v-else class="lead">片單現在是空的，<br>加入想看的作品後會掛在這裡。</p>
             <div v-if="pick" class="pick-of">
-              <p class="muted">{{ chosen.length ? `從 ${chosen.join('、')} 裡挑這部` : '不知道看什麼，就看這部' }}</p>
+              <p class="muted">{{ chosen.length || kind ? `從${chosen.length ? ` ${chosen.join('、')} 的` : ''}${kind || '片單'}裡挑這部` : '不知道看什麼，就看這部' }}</p>
               <h2>{{ pick.title }}</h2>
               <p class="kind">{{ join(pick.year, kindOf(pick)) }}</p>
               <OfferList :offers="pick.offers" />
@@ -75,10 +81,15 @@ const wall = computed(() => {
     </section>
 
     <main v-if="wish.length" class="wrap all">
+      <div v-if="kinds.length > 1" class="tabs" role="group" aria-label="類型">
+        <button class="tab" :aria-pressed="!kind" @click="kind = ''">全部 {{ wish.length }}</button>
+        <button v-for="k in kinds" :key="k" class="tab" :aria-pressed="kind === k" @click="kind = k">{{ k }} {{ count(k) }}</button>
+      </div>
       <div class="tabs" role="group" aria-label="平台">
         <button class="tab" :aria-pressed="!chosen.length" @click="chosen = []">全部</button>
         <button v-for="t in tabs" :key="t" class="tab" :aria-pressed="chosen.includes(t)" @click="toggle(t)">{{ t }}</button>
       </div>
+      <p v-if="!list.length" class="muted empty">沒有符合條件的{{ kind || '作品' }}，換個篩選試試。</p>
       <div class="grid">
         <article v-for="w in list" :key="`${w.type}:${w.id}`">
           <PosterImg :path="w.poster" :title="w.title" decorative />
@@ -111,6 +122,8 @@ h2 { margin-top: 4px; font-size: 40px; line-height: 1.25; font-weight: 900; }
 .side { display: block; margin-top: 16px; font-size: 13px; line-height: 1.5; color: var(--muted); }
 .side strong { display: block; font: 700 15px/1.5 var(--serif); color: var(--ink); }
 .all { padding-top: 52px; padding-bottom: 72px; }
+.tabs + .tabs { margin-top: 8px; }
+.empty { margin-top: 36px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(44%, 200px), 1fr)); gap: 44px 36px; margin-top: 36px; }
 article { min-width: 0; }
 .grid .poster { box-shadow: 0 18px 26px -12px rgba(18, 32, 29, .5), 0 0 0 1px rgba(18, 32, 29, .12); }
