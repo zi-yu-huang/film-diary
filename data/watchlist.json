@@ -1,5 +1,13 @@
 [
   {
+    "type": "movie",
+    "id": 16633,
+    "title": "似曾相識",
+    "year": "1980",
+    "poster": "/6DMQRyIfjJwVx1HUJY5w9qKtfCe.jpg",
+    "added": "2026-12-24"
+  },
+  {
     "type": "tv",
     "id": 60793,
     "title": "再造淑女",
