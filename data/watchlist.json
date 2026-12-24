@@ -1,5 +1,13 @@
 [
   {
+    "type": "movie",
+    "id": 733156,
+    "title": "盲目殺機",
+    "year": "2020",
+    "poster": "/rYCVKmkl1l9tbcCvrDSMERsRpmE.jpg",
+    "added": "2026-12-24"
+  },
+  {
     "type": "tv",
     "id": 206674,
     "title": "頭腦共助",
