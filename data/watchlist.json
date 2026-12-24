@@ -1,6 +1,14 @@
 [
   {
     "type": "movie",
+    "id": 49797,
+    "title": "看見魔鬼",
+    "year": "2010",
+    "poster": "/j1Gj2gBoLfieYDXLIUNeSBSriLe.jpg",
+    "added": "2026-12-24"
+  },
+  {
+    "type": "movie",
     "id": 11096,
     "title": "捉迷藏",
     "year": "2005",
