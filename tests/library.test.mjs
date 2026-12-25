@@ -188,8 +188,10 @@ test('待看片單：排序、搜尋、網址來回轉換', async () => {
   assert.deepEqual(wishFromQuery({ kind: 'x', on: 'y,Netflix', sort: 'toString' }, options), { kind: '', chosen: ['Netflix'], sort: 'added', query: '' })
 })
 
-test('抽票：待看片單用 TMDB 評分', () => {
-  const w = (id, score) => ({ id, rating: 0, imdb: 0, score, genres: [], director: '', offers: { sub: ['Netflix'], free: [] } })
-  const pick = (taste) => matching([w('a', 8), w('b', 6), w('c', undefined)], { have: [], taste, kind: '', genre: '', director: '' }, () => '電影').map((x) => x.id)
-  assert.deepEqual([pick('any'), pick('tmdb')], [['a', 'b', 'c'], ['a']])
+test('推薦給朋友：重看過的只留最近一次，片名不帶編號，原資料不變', async () => {
+  const { forFriends } = await import('../lib/draw.mjs')
+  const m = (title, d, rating) => ({ id: title, title, year: '2018', category: '電影', dates: [d], rating })
+  const all = [m('人肉搜索', '2019-01-18', 3), m('人肉搜索 (1)', '2025-12-12', 4), m('別的', '2020-01-01', 5)]
+  assert.deepEqual(forFriends(all).map((x) => [x.id, x.title, x.rating]), [['人肉搜索|2018|電影', '人肉搜索', 4], ['別的|2018|電影', '別的', 5]])
+  assert.equal(all[1].title, '人肉搜索 (1)')
 })

@@ -1,56 +1,90 @@
 <script setup lang="ts">
-import { TASTES, NEW_TASTES, matching, drawOne } from '~/lib/draw.mjs'
+import { TASTES, matching, drawOne, forFriends } from '~/lib/draw.mjs'
 import type { Work, Wish } from '~/composables/useSite'
 
-usePageMeta('今晚看什麼', '選好平台、類型和導演，撕開票根，從看過的高分作品或待看片單裡抽一部。', '/tonight')
+// 這一頁是給朋友用的：從我看過、給高分的作品裡推薦一部
+usePageMeta('今晚看什麼', '不知道看什麼？選好平台和類型，抽一部我推薦的電影或影集。', '/tonight')
 const { library } = useLibrary()
 const { wish } = useWish()
+const mine: Work[] = forFriends(library)
 
-// 可以從看過的高分作品重溫，也可以從待看片單抽沒看過的
-interface Draw { id: string; title: string; year: string; poster: string; director: string; genres: string[]; rating: number; imdb: number; offers?: Work['offers']; category?: string; type?: string; score?: number }
-const fresh: Draw[] = wish.map((w) => ({ id: `${w.type}:${w.id}`, type: w.type, title: w.title, year: w.year, poster: w.poster, director: w.director || '', genres: w.genres || [], rating: 0, imdb: 0, score: w.score, offers: w.offers }))
-const from = ref<'seen' | 'new'>('seen')
-const source = computed<Draw[]>(() => (from.value === 'new' ? fresh : library))
-const tastes = computed(() => (from.value === 'new' ? NEW_TASTES : TASTES))
-const platforms = platformsIn([...library, ...wish])
-const c = reactive({ have: [] as string[], taste: 'mine' as keyof typeof TASTES | keyof typeof NEW_TASTES, kind: '', genre: '', director: '' })
-const ticket = ref<Draw | null>(null)
-let last = ''
+const platforms = platformsIn(mine)
+const c = reactive({ have: [] as string[], taste: 'mine' as keyof typeof TASTES, kind: '', genre: '', director: '' })
 
-const pool = computed<Draw[]>(() => matching(source.value, c, kindOf))
-const without = (change: object): Draw[] => matching(source.value, { ...c, ...change }, kindOf)
+// 朋友按過「看過了」的，只記在對方自己的瀏覽器
+const SEEN = 'movie-site:seen'
+const seen = ref<string[]>([])
+const markSeen = (ids: string[]) => { seen.value = ids; remember.set(SEEN, ids) }
+
+const fits = (change: object = {}): Work[] => matching(mine, { ...c, ...change }, kindOf)
+const all = computed(() => fits())
+const pool = computed(() => all.value.filter((m) => !seen.value.includes(m.id)))
+const skipped = computed(() => all.value.length - pool.value.length)
+const status = computed(() => (pool.value.length ? `有 ${pool.value.length} 部可以抽`
+  : skipped.value ? '符合的你都看過了，放寬一個條件試試' : '沒有符合的作品，放寬一個條件試試'))
 const genres = computed(() => {
   const n = new Map<string, number>()
-  for (const m of without({ genre: '' })) for (const g of m.genres) n.set(g, (n.get(g) || 0) + 1)
+  for (const m of fits({ genre: '' })) for (const g of m.genres) n.set(g, (n.get(g) || 0) + 1)
   const found = [...n].sort((a, b) => b[1] - a[1]).map(([g]) => g)
   return c.genre && !found.includes(c.genre) ? [c.genre, ...found] : found
 })
-const directors = computed(() => [...new Set(without({ director: '' }).map((m) => m.director).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'zh-TW')))
+const directors = computed(() => [...new Set(fits({ director: '' }).map((m) => m.director).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'zh-TW')))
 
-// 條件一改，換一張還沒撕的票
-watch(c, () => { ticket.value = null; remember.set('movie-site:platforms', c.have) })
-onMounted(() => {
+// 抽到的那部寫在網址的 ?ticket=，傳給別人打開就是同一張票
+const route = useRoute()
+const router = useRouter()
+const ready = ref(false)
+const ticket = computed<Work | null>(() => (ready.value && mine.find((m) => m.id === route.query.ticket)) || null)
+let last = ''
+function show(m: Work | null) {
+  shared.value = ''
+  last = m?.id || last
+  return router.replace({ query: m ? { ticket: m.id } : {} })
+}
+const next = () => show(drawOne(pool.value, last))
+const tear = () => (ticket.value ? show(null) : next())
+function skip() {
+  if (!ticket.value) return
+  markSeen([...new Set([...seen.value, ticket.value.id])])
+  next()
+}
+
+const shared = ref('')
+async function share() {
+  const m = ticket.value
+  if (!m) return
+  const url = `${location.origin}${location.pathname}?ticket=${encodeURIComponent(m.id)}`
+  const text = `今晚看「${m.title}」`
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+    try { await navigator.share({ title: text, text, url }); return } catch (err) { if ((err as Error).name === 'AbortError') return }
+  }
+  try { await navigator.clipboard.writeText(url); shared.value = '連結複製好了，貼給朋友吧。' } catch { shared.value = '複製不了，請直接複製網址列。' }
+}
+
+onMounted(async () => {
+  seen.value = remember.get<string[]>(SEEN, [])
   const saved = remember.get<string[]>('movie-site:platforms', []).filter((p) => platforms.includes(p))
   if (saved.length) c.have = saved
-  if (wish.length && remember.get('movie-site:from', 'seen') === 'new') switchTo('new')
+  await nextTick()
+  ready.value = true
 })
-// 兩邊的類型、導演和評分標準不同，換邊就重設；平台留著
-function switchTo(to: 'seen' | 'new') {
-  from.value = to
-  Object.assign(c, { taste: to === 'new' ? 'any' : 'mine', genre: '', director: '' })
-  ticket.value = null
-  remember.set('movie-site:from', to)
-}
+// 條件一改，換一張還沒撕的票。剛打開時套用上次的平台不算，不然會蓋掉別人傳來的票
+watch(c, () => {
+  if (!ready.value) return
+  remember.set('movie-site:platforms', c.have)
+  if (ticket.value) show(null)
+})
 const toggle = (p: string) => { c.have = c.have.includes(p) ? c.have.filter((x) => x !== p) : [...c.have, p] }
-function tear() {
-  if (ticket.value) { ticket.value = null; return }
-  ticket.value = drawOne(pool.value, last)
-  last = ticket.value?.id || last
-}
 
+// 朋友自己查片時，順便告訴他我看過沒有
+const rated = new Map(mine.filter((m) => m.tmdb).map((m) => [`${m.tmdb!.type}:${m.tmdb!.id}`, m.rating]))
+const said = (w: Wish) => {
+  const key = `${w.type}:${w.id}`
+  if (rated.has(key)) return rated.get(key) ? `我看過，給 ${score(rated.get(key)!)}` : '我看過'
+  return wished.has(key) ? '我也想看，還沒看' : ''
+}
 const { query, results, message, enabled } = useTitleSearch()
 const wished = new Set(wish.map((w) => `${w.type}:${w.id}`))
-const onList = (w: Wish) => wished.has(`${w.type}:${w.id}`)
 </script>
 
 <template>
@@ -59,34 +93,35 @@ const onList = (w: Wish) => wished.has(`${w.type}:${w.id}`)
       <div class="wrap stage">
         <SiteHeader />
         <div class="top">
-          <h1>抽一張電影票</h1>
-          <span class="muted" role="status">{{ pool.length ? `有 ${pool.length} 部可以抽` : '沒有符合的作品，放寬一個條件試試' }}</span>
+          <h1><span>不知道看什麼？</span><span>我推薦一部</span></h1>
+          <div class="muted count">
+            <span role="status">{{ status }}</span>
+            <button v-if="seen.length" @click="markSeen([])">找回看過的 {{ seen.length }} 部</button>
+          </div>
         </div>
 
-        <div v-if="wish.length" class="tabs from" role="group" aria-label="從哪裡抽">
-          <button class="tab" :aria-pressed="from === 'seen'" @click="switchTo('seen')">重溫看過的</button>
-          <button class="tab" :aria-pressed="from === 'new'" @click="switchTo('new')">待看片單</button>
-        </div>
         <div class="ticket">
           <div class="main" aria-live="polite">
             <div v-if="!ticket" class="closed">
               <p class="ask">今晚看什麼？</p>
-              <p class="tip">{{ pool.length ? '選好條件，撕開票根，電影就印在票上。' : '沒有符合的作品，放寬一個條件試試。' }}</p>
+              <p class="tip">{{ pool.length ? '選好條件，撕開票根，我推薦的片就印在票上。' : `${status}。` }}</p>
             </div>
             <div v-else class="print">
               <div class="art"><PosterImg :path="ticket.poster" :title="ticket.title" :size="500" eager decorative /></div>
               <div class="info">
                 <h2>{{ ticket.title }}</h2>
-                <p class="meta">{{ join(ticket.year, kindOf(ticket), ticket.genres.join('、')) }}<template v-if="ticket.director"><br>{{ ticket.type === 'tv' ? '創作者' : '導演' }}　{{ ticket.director }}</template></p>
-                <div v-if="from === 'new'" class="scores">
-                  <div v-if="ticket.score"><div class="mine">{{ ticket.score.toFixed(1) }}</div><small>TMDB</small></div>
-                </div>
-                <div v-else class="scores">
+                <p class="meta">{{ join(ticket.year, kindOf(ticket), ticket.genres.join('、')) }}<template v-if="ticket.director"><br>導演　{{ ticket.director }}</template></p>
+                <div class="scores">
                   <div><div class="mine" :class="{ none: !ticket.rating }">{{ score(ticket.rating) }}</div><small>我的評分</small></div>
                   <div v-if="ticket.imdb"><div class="imdb">{{ ticket.imdb.toFixed(1) }}</div><small>IMDb</small></div>
                 </div>
-                <p class="on">在 <strong>{{ streams(ticket.offers).join('、') }}</strong> 看得到</p>
-                <a v-if="ticket.offers?.link" class="go" :href="ticket.offers.link" target="_blank" rel="noopener">觀看連結</a>
+                <p v-if="streams(ticket.offers).length" class="on">在 <strong>{{ streams(ticket.offers).join('、') }}</strong> 看得到</p>
+                <div class="acts">
+                  <a v-if="ticket.offers?.link" class="go" :href="ticket.offers.link" target="_blank" rel="noopener">觀看連結</a>
+                  <button class="line" @click="share">傳給朋友</button>
+                  <button class="line" @click="skip">這部看過了</button>
+                </div>
+                <p v-if="shared" class="said" role="status">{{ shared }}</p>
               </div>
             </div>
           </div>
@@ -102,7 +137,7 @@ const onList = (w: Wish) => wished.has(`${w.type}:${w.id}`)
             <div id="have">你有哪些平台</div>
             <div class="tabs"><button v-for="p in platforms" :key="p" class="tab" :aria-pressed="c.have.includes(p)" @click="toggle(p)">{{ p }}</button></div>
           </div>
-          <label>高分<select v-model="c.taste" class="pick"><option v-for="([name], k) in tastes" :key="k" :value="k">{{ name }}</option></select></label>
+          <label>評分<select v-model="c.taste" class="pick"><option v-for="([name], k) in TASTES" :key="k" :value="k">{{ name }}</option></select></label>
           <label>電影還是影集<select v-model="c.kind" class="pick"><option value="">都可以</option><option>電影</option><option>影集</option></select></label>
           <label>類型<select v-model="c.genre" class="pick"><option value="">都可以</option><option v-for="g in genres" :key="g">{{ g }}</option></select></label>
           <label>導演<input v-model="c.director" class="pick" type="search" list="directors" placeholder="不限"><datalist id="directors"><option v-for="d in directors" :key="d" :value="d" /></datalist></label>
@@ -119,7 +154,7 @@ const onList = (w: Wish) => wished.has(`${w.type}:${w.id}`)
       <div v-if="results.length" class="found">
         <article v-for="w in results" :key="`${w.type}:${w.id}`">
           <div class="frame"><PosterImg :path="w.poster" :title="w.title" framed decorative /></div>
-          <div class="who"><h3>{{ w.title }}</h3><p class="muted">{{ join(w.year, kindOf(w)) }}</p><p v-if="onList(w)" class="mark">也在我的待看片單</p></div>
+          <div class="who"><h3>{{ w.title }}</h3><p class="muted">{{ join(w.year, kindOf(w)) }}</p><p v-if="said(w)" class="mark">{{ said(w) }}</p></div>
           <div class="where"><OfferList :offers="w.offers" /><p v-if="w.offers.link" style="margin-top: 14px"><a :href="w.offers.link" target="_blank" rel="noopener">觀看連結</a></p></div>
         </article>
       </div>
@@ -133,10 +168,12 @@ const onList = (w: Wish) => wished.has(`${w.type}:${w.id}`)
 .room { background: radial-gradient(ellipse 34% 56% at 50% 60%, rgba(255, 255, 255, .95), transparent), linear-gradient(#d6dadb, #e2e5e6 60%, #d3d7d8); }
 .stage { padding-bottom: 64px; container-type: inline-size; }
 .top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 40px; padding: 26px 0 30px; }
-h1 { font-weight: 900; font-size: clamp(52px, 6.2vw, 84px); line-height: 1.1; letter-spacing: -.02em; color: var(--green); }
+h1 span { display: inline-block; }
+.count { display: flex; flex-wrap: wrap; gap: 0 16px; align-items: center; }
+.count button { min-height: 44px; text-decoration: underline; text-underline-offset: 6px; }
+h1 { font-weight: 900; font-size: clamp(44px, 6.2vw, 84px); line-height: 1.1; letter-spacing: -.02em; color: var(--green); }
 
 /* 電影票：兩半各自用遮罩挖出半圓缺口，合起來就是打孔線 */
-.from { margin-bottom: 18px; font-size: 17px; }
 .ticket { display: flex; color: #fff; filter: drop-shadow(0 22px 24px rgba(30, 32, 36, .36)); }
 .main { --hole: radial-gradient(circle 15px at 100% 0, transparent 98%, #000) top / 100% 51% no-repeat, radial-gradient(circle 15px at 100% 100%, transparent 98%, #000) bottom / 100% 51% no-repeat; flex: 1 1 0; min-width: 0; background: repeating-radial-gradient(circle at 78% 50%, rgba(232, 201, 184, .16) 0 1px, transparent 1px 20px) var(--red); -webkit-mask: var(--hole); mask: var(--hole); }
 .stub { --hole: radial-gradient(circle 15px at 0 0, transparent 98%, #000) top / 100% 51% no-repeat, radial-gradient(circle 15px at 0 100%, transparent 98%, #000) bottom / 100% 51% no-repeat; flex: 0 0 260px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 20px; padding: 40px 18px; text-align: center; background: var(--red); border-left: 3px dashed rgba(247, 233, 221, .65); transform-origin: 0 100%; transition: transform .55s cubic-bezier(.3, .7, .3, 1); -webkit-mask: var(--hole); mask: var(--hole); }
@@ -157,7 +194,10 @@ h1 { font-weight: 900; font-size: clamp(52px, 6.2vw, 84px); line-height: 1.1; le
 .mine.none { font-size: 34px; }
 .imdb { font-size: 40px; line-height: 1; }
 .on { margin-top: 24px; font-size: 18px; }
-.go { align-self: flex-start; display: inline-flex; align-items: center; min-height: 48px; margin-top: 18px; padding: 0 24px; background: #fff; color: var(--red); font-weight: 700; text-decoration: none; }
+.acts { display: flex; flex-wrap: wrap; gap: 10px 12px; margin-top: 18px; }
+.line { min-height: 48px; padding: 0 20px; border: 1px solid rgba(247, 233, 221, .65); }
+.said { margin-top: 12px; color: var(--muted-on-red); }
+.go { display: inline-flex; align-items: center; min-height: 48px; padding: 0 24px; background: #fff; color: var(--red); font-weight: 700; text-decoration: none; }
 .name { font: 400 20px/1.5 var(--serif); color: var(--muted-on-red); }
 .state { font: 900 40px/1.25 var(--serif); }
 .stub button { min-height: 54px; padding: 0 30px; background: #fff; color: var(--red); font-weight: 700; font-size: 17px; }
