@@ -195,3 +195,32 @@ test('推薦給朋友：重看過的只留最近一次，片名不帶編號，�
   assert.deepEqual(forFriends(all).map((x) => [x.id, x.title, x.rating]), [['人肉搜索|2018|電影', '人肉搜索', 4], ['別的|2018|電影', '別的', 5]])
   assert.equal(all[1].title, '人肉搜索 (1)')
 })
+
+test('動畫只配動畫，不會配到同名真人版', async () => {
+  const { pickHit, isAnime } = await import('../lib/library.mjs')
+  const live = { id: 1, release_date: '2016-03-19', genre_ids: [53] }
+  const anime = { id: 2, first_air_date: '2016-01-08', genre_ids: [16, 18] }
+  assert.equal(pickHit([live, anime], '2016', 'tv', true).id, 2)
+  assert.equal(pickHit([live], '2016', 'tv', true), null)
+  assert.deepEqual([{ category: '動漫', genres: [] }, { category: '電影', genres: ['動畫'] }, { category: '電影', genres: [] }].map(isAnime), [true, true, false])
+})
+
+test('待看的片是不是看過：編號優先，再比片名年份；動漫不分電影影集', async () => {
+  const { watchedAs } = await import('../lib/library.mjs')
+  const lib = [{ title: 'A', category: '電影', year: '2020', tmdb: { type: 'movie', id: 1 } }, { title: 'B', category: '動漫', year: '2016', tmdb: null }]
+  assert.equal(watchedAs({ type: 'movie', id: 1, title: 'x', year: '' }, lib).title, 'A')
+  assert.equal(watchedAs({ type: 'tv', id: 1, title: 'A', year: '2020' }, lib), null)
+  assert.equal(watchedAs({ type: 'tv', id: 5, title: 'B', year: '2016' }, lib).title, 'B')
+  // 看過動畫影集版，同名的真人電影不算看過
+  assert.equal(watchedAs({ type: 'movie', id: 7, title: 'C', year: '2006' }, [{ title: 'C', category: '動漫', year: '2006', tmdb: { type: 'tv', id: 6 } }]), null)
+})
+
+test('獲獎欄和人名拆開顯示', async () => {
+  const { honors, people } = await import('../lib/shelf.mjs')
+  assert.deepEqual(honors('獲獎：柏林影展最佳導演；提名：奧斯卡最佳動畫'), [['獲獎', '柏林影展最佳導演'], ['提名', '奧斯卡最佳動畫']])
+  assert.deepEqual(honors('(經典喜劇)'), [['備註', '經典喜劇']])
+  assert.deepEqual(honors('獲獎：英國影藝學院獎 (BAFTA)'), [['獲獎', '英國影藝學院獎 (BAFTA)']])
+  assert.deepEqual([honors('金獅獎'), honors('')], [[['獎項', '金獅獎']], []])
+  const lib = [{ director: '甲', cast: '花江夏樹 (配音)' }, { director: '乙', cast: '花江夏樹' }]
+  assert.deepEqual(people(lib, '花江夏樹 (配音)、丙'), [{ text: '花江夏樹 (配音)', name: '花江夏樹', count: 2 }, { text: '丙', name: '丙', count: 0 }])
+})

@@ -4,7 +4,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { Client } from '@notionhq/client'
 import { tmdb, fetchOffers, fetchInfo } from '../lib/tmdb.mjs'
-import { fromNotion, mergeRewatches, candidates, pickHit, isTv, unwatched, blocksToText } from '../lib/library.mjs'
+import { fromNotion, mergeRewatches, candidates, pickHit, isAnime, isTv, unwatched, blocksToText } from '../lib/library.mjs'
 import * as sample from './sample.mjs'
 
 const OUT = 'data/generated'
@@ -42,7 +42,7 @@ if (!NOTION_TOKEN || !NOTION_MOVIE_DB) {
 
 const cache = { match: {}, offers: {}, info: {}, notes: {}, ...json(CACHE, {}) }
 // 比對規則改過就全部重查一次；舊的先留著，查詢失敗時還有得用
-const RULES = 2
+const RULES = 3
 if (cache.rules !== RULES) {
   for (const old of Object.values(cache.match)) old.at = 0
   cache.rules = RULES
@@ -105,7 +105,8 @@ await pool(stale, 2, async (p) => {
 // ---- TMDB：比對作品 ----
 const keyOf = (m) => `${m.title}|${m.year}|${m.category}`
 async function findOnTmdb(m) {
-  const first = isTv(m.category) ? 'tv' : 'movie'
+  // 「動漫」多半是影集，先找影集
+  const first = isTv(m.category) || m.category === '動漫' ? 'tv' : 'movie'
   const second = first === 'tv' ? 'movie' : 'tv'
   const year = m.year.slice(0, 4)
   const search = async (type, query, y) => {
@@ -113,7 +114,7 @@ async function findOnTmdb(m) {
       query, language: 'zh-TW', include_adult: 'false',
       ...(y && { [type === 'tv' ? 'first_air_date_year' : 'year']: y })
     })
-    const hit = pickHit(res?.results, year, first)
+    const hit = pickHit(res?.results, year, first, isAnime(m))
     return hit && { type, id: hit.id, poster: hit.poster_path || '' }
   }
   for (const q of candidates(m.title)) {

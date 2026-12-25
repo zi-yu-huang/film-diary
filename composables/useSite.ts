@@ -11,8 +11,9 @@ export interface Wish extends WishItem { offers: Offers; genres?: string[]; dire
 
 // ---- 顯示用的小工具 ----
 const TV = ['外文影集', '韓劇', '日劇', '台劇', '影集']
-export const kindOf = (w: { category?: string; type?: string }) =>
-  (w.type ? w.type === 'tv' : TV.includes(w.category || '')) ? '影集' : '電影'
+// 「動漫」有影集也有電影，看 TMDB 比對到哪一種
+export const kindOf = (w: { category?: string; type?: string; tmdb?: Work['tmdb'] }) =>
+  (w.category === '動漫' && w.tmdb ? w.tmdb.type === 'tv' : w.type ? w.type === 'tv' : TV.includes(w.category || '')) ? '影集' : '電影'
 export const score = (n: number) => (n ? n.toFixed(1) : '未評')
 export const dots = (d = '') => d.replace(/-/g, '.')
 export const average = (list: Work[]) => {

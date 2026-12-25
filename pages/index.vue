@@ -57,6 +57,14 @@ const shelf = ref<HTMLElement>()
 const bars = ref<HTMLElement>()
 // 手機上長條圖放不下，捲到最右邊（最近的年份）
 onMounted(() => { if (bars.value) bars.value.scrollLeft = bars.value.scrollWidth })
+// 從作品視窗點了導演或演員（年度回顧那頁也會連過來）：找出這個人的全部作品
+const route = useRoute()
+const toShelf = () => shelf.value?.scrollIntoView()
+async function person(name: string) {
+  await navigateTo({ path: '/', query: { year: 'all', q: name } })
+  toShelf()
+}
+onMounted(() => { if (route.query.q && !route.query.work) setTimeout(toShelf, 100) })
 function showFive() {
   Object.assign(f, { year: '', category: '全部', genre: '', rating: '5', noted: false, query: '' })
   shelf.value?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
@@ -165,7 +173,7 @@ function showFive() {
     </main>
 
     <SiteFooter />
-    <WorkDialog v-model="open" :library="all" />
+    <WorkDialog v-model="open" :library="all" @person="person" />
   </div>
 </template>
 

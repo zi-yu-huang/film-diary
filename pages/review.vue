@@ -95,7 +95,7 @@ const gaps = computed(() => [
     </main>
 
     <SiteFooter />
-    <WorkDialog v-model="open" :library="all" />
+    <WorkDialog v-model="open" :library="all" @person="(name) => navigateTo({ path: '/', query: { year: 'all', q: name } })" />
   </div>
 </template>
 
