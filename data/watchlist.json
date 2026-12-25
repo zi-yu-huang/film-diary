@@ -1,6 +1,14 @@
 [
   {
     "type": "movie",
+    "id": 146,
+    "title": "卧虎藏龍",
+    "year": "2000",
+    "poster": "/z2tQZ6Hb7b8FH1AoQRgClmn7116.jpg",
+    "added": "2026-12-25"
+  },
+  {
+    "type": "movie",
     "id": 37563,
     "title": "夏天的故事",
     "year": "1996",
