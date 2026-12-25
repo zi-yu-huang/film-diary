@@ -6,7 +6,8 @@ export interface Work {
   poster: string; tmdb: { type: string; id: number } | null; offers?: Offers
 }
 export interface WishItem { type: string; id: number; title: string; year: string; poster: string; added?: string }
-export interface Wish extends WishItem { offers: Offers }
+// 類型、導演、TMDB 評分是同步時補的，現查的搜尋結果沒有
+export interface Wish extends WishItem { offers: Offers; genres?: string[]; director?: string; score?: number }
 
 // ---- 顯示用的小工具 ----
 const TV = ['外文影集', '韓劇', '日劇', '台劇', '影集']

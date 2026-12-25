@@ -95,7 +95,7 @@ const gaps = computed(() => [
     </main>
 
     <SiteFooter />
-    <WorkDialog v-model="open" />
+    <WorkDialog v-model="open" :library="all" />
   </div>
 </template>
 

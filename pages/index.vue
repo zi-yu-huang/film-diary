@@ -49,33 +49,8 @@ const query = computed({
   }
 })
 
-// 篩選條件寫進網址，重新整理或分享都還在
-const route = useRoute()
-const router = useRouter()
-const home = pageOf(route.path)
 const options = { years, categories, genres, ratings }
-const same = (a: object, b: object) => JSON.stringify(a) === JSON.stringify(b)
-let later: ReturnType<typeof setTimeout> | undefined
-function readUrl() {
-  const next = fromQuery(route.query, options)
-  if (!same(toQuery(next, latest), toQuery(f, latest))) Object.assign(f, next)
-}
-onMounted(() => {
-  readUrl()
-  watch(f, () => {
-    clearTimeout(later)
-    later = setTimeout(() => {
-      later = undefined
-      if (pageOf(route.path) !== home) return
-      const now = toQuery(f, latest)
-      if (same(now, toQuery(fromQuery(route.query, options), latest))) return
-      router.replace({ query: { ...now, ...(route.query.work && { work: route.query.work }) } })
-    }, 300)
-  })
-  // 按上一頁、下一頁，或點選單回到首頁。自己剛改完還沒寫進網址時不要讀回來
-  watch(() => route.query, () => { if (pageOf(route.path) === home && !later) readUrl() })
-})
-onBeforeUnmount(() => clearTimeout(later))
+useFilterUrl(f, (x) => toQuery(x, latest), (q) => fromQuery(q, options))
 const left = computed(() => Math.max(0, list.value.length - limit.value))
 
 const shelf = ref<HTMLElement>()
@@ -190,7 +165,7 @@ function showFive() {
     </main>
 
     <SiteFooter />
-    <WorkDialog v-model="open" />
+    <WorkDialog v-model="open" :library="all" />
   </div>
 </template>
 

@@ -3,7 +3,7 @@
 //   node scripts/sync.mjs --if-missing  已經有資料就跳過（npm run dev 用）
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { Client } from '@notionhq/client'
-import { tmdb, fetchOffers } from '../lib/tmdb.mjs'
+import { tmdb, fetchOffers, fetchInfo } from '../lib/tmdb.mjs'
 import { fromNotion, mergeRewatches, candidates, pickHit, isTv, unwatched, blocksToText } from '../lib/library.mjs'
 import * as sample from './sample.mjs'
 
@@ -40,7 +40,7 @@ if (!NOTION_TOKEN || !NOTION_MOVIE_DB) {
   process.exit(0)
 }
 
-const cache = { match: {}, offers: {}, notes: {}, ...json(CACHE, {}) }
+const cache = { match: {}, offers: {}, info: {}, notes: {}, ...json(CACHE, {}) }
 // 比對規則改過就全部重查一次；舊的先留著，查詢失敗時還有得用
 const RULES = 2
 if (cache.rules !== RULES) {
@@ -170,12 +170,21 @@ const libraryOut = library.map((m) => ({
 }))
 
 const wish = unwatched(wishFile, libraryOut)
-await pool(wish, 8, async (w, i) => { wish[i] = { ...w, offers: await offersOf(w.type, w.id, w.title) } })
+await pool(wish, 8, async (w, i) => {
+  const key = `${w.type}:${w.id}`
+  if (TMDB_API_KEY) {
+    try { cache.info[key] = await fetchInfo(w.type, w.id, TMDB_API_KEY) }
+    catch (err) { warn(`「${w.title}」資料查詢失敗，沿用上次的（${err.message}）`) }
+  }
+  wish[i] = { ...w, ...(cache.info[key] || { genres: [], director: '', score: 0, offers: NO_OFFERS }) }
+})
 
 publish({ sample: false, library: libraryOut, wish })
 // 已經從 Notion 刪掉的頁面，心得也從快取清掉
 const alive = new Set(allPages.map((p) => p.id))
 cache.notes = Object.fromEntries(Object.entries(cache.notes).filter(([id]) => alive.has(id)))
+const waiting = new Set(wish.map((w) => `${w.type}:${w.id}`))
+cache.info = Object.fromEntries(Object.entries(cache.info).filter(([key]) => waiting.has(key)))
 save(CACHE, cache)
 if (warnings > 10) console.warn(`另外還有 ${warnings - 10} 個類似的提醒。`)
 console.log(`完成：看過 ${libraryOut.length} 部（${libraryOut.filter((m) => m.poster).length} 部有海報），待看 ${wish.length} 部`)

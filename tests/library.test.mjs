@@ -158,3 +158,38 @@ test('年度回顧的統計', async () => {
   assert.deepEqual(r.genres, [['劇情', 3]])
   assert.deepEqual([r.above.map((x) => x.title), r.below.map((x) => x.title)], [['A'], ['B']])
 })
+
+test('重看紀錄：帶「(1)」和不帶的算同一部的兩次，舊的在前', async () => {
+  const { viewings } = await import('../lib/shelf.mjs')
+  const m = (title, d, o) => ({ title, year: '2014', category: '電影', dates: [d], ...o })
+  const all = [m('星際效應 (1)', '2025-12-19'), m('星際效應', '2020-06-12'), m('星際效應', '2021-01-01', { year: '1990' }), m('星際效應', '2021-01-01', { category: '韓劇' }), m('別的', '2020-01-01')]
+  assert.deepEqual(viewings(all, all[0]).map((x) => x.dates[0]), ['2020-06-12', '2025-12-19'])
+  assert.equal(viewings(all, all[4]).length, 1)
+})
+
+test('待看片單：從 TMDB 補類型、導演、評分', async () => {
+  const { toInfo } = await import('../lib/tmdb.mjs')
+  const r = toInfo({ genres: [{ id: 10765 }, { id: 18 }, { id: 1 }], vote_average: 7.321, vote_count: 294, credits: { crew: [{ job: 'Director', name: '甲' }, { job: 'Writer', name: '乙' }] } })
+  assert.deepEqual([r.genres, r.director, r.score, r.offers.sub], [['科幻', '奇幻', '劇情'], '甲', 7.3, []])
+  assert.equal(toInfo({ vote_average: 9, vote_count: 3, created_by: [{ name: '丙' }] }).score, 0)
+  assert.equal(toInfo({ created_by: [{ name: '丙' }] }).director, '丙')
+  assert.deepEqual(toInfo(null).genres, [])
+})
+
+test('待看片單：排序、搜尋、網址來回轉換', async () => {
+  const { sortWish, findWish, wishToQuery, wishFromQuery } = await import('../lib/shelf.mjs')
+  const list = [{ title: 'A', year: '2000', score: 7 }, { title: 'B', year: '', score: 9 }, { title: 'C', year: '2020', director: '甲' }]
+  const order = (s) => sortWish(list, s).map((w) => w.title).join('')
+  assert.deepEqual([order('added'), order('new'), order('old'), order('score')], ['ABC', 'CAB', 'ACB', 'BAC'])
+  assert.deepEqual(findWish(list, ' 甲 ').map((w) => w.title), ['C'])
+  const options = { kinds: ['電影', '影集'], tabs: ['Netflix', 'Disney+'] }
+  const f = { kind: '影集', chosen: ['Netflix', 'Disney+'], sort: 'score', query: 'a' }
+  assert.deepEqual(wishFromQuery(wishToQuery(f), options), f)
+  assert.deepEqual(wishFromQuery({ kind: 'x', on: 'y,Netflix', sort: 'toString' }, options), { kind: '', chosen: ['Netflix'], sort: 'added', query: '' })
+})
+
+test('抽票：待看片單用 TMDB 評分', () => {
+  const w = (id, score) => ({ id, rating: 0, imdb: 0, score, genres: [], director: '', offers: { sub: ['Netflix'], free: [] } })
+  const pick = (taste) => matching([w('a', 8), w('b', 6), w('c', undefined)], { have: [], taste, kind: '', genre: '', director: '' }, () => '電影').map((x) => x.id)
+  assert.deepEqual([pick('any'), pick('tmdb')], [['a', 'b', 'c'], ['a']])
+})

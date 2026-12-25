@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Wish } from '~/composables/useSite'
 import { drawWall } from '~/lib/draw.mjs'
+import { SORTS, sortWish, findWish, wishToQuery, wishFromQuery } from '~/lib/shelf.mjs'
 usePageMeta('待看片單', '我想看的電影與影集，和台灣哪個平台看得到。', '/wish')
 const { wish } = useWish()
 const ready = wish.filter((w) => streams(w.offers).length)
@@ -9,16 +10,21 @@ const ready = wish.filter((w) => streams(w.offers).length)
 const PAID = '租借或購買'
 const paid = (w: Wish) => !!(w.offers.rent.length || w.offers.buy.length)
 const tabs = [...platformsIn(wish), ...(wish.some(paid) ? [PAID] : [])]
-const chosen = ref<string[]>([])
+const f = reactive({ kind: '', chosen: [] as string[], sort: 'added', query: '' })
+const { kind, chosen } = toRefs(f)
 const toggle = (t: string) => { chosen.value = chosen.value.includes(t) ? chosen.value.filter((x) => x !== t) : [...chosen.value, t] }
 // 類型篩選只能單選：全部、電影或影集，和平台篩選一起套用。
 const KINDS = ['電影', '影集'] as const
 const kinds = KINDS.filter((k) => wish.some((w) => kindOf(w) === k))
-const kind = ref('')
+useFilterUrl(f, wishToQuery, (q) => wishFromQuery(q, { kinds, tabs }))
 const count = (k: string) => wish.filter((w) => kindOf(w) === k).length
 const fits = (w: Wish) => (!kind.value || kindOf(w) === kind.value)
   && (!chosen.value.length || chosen.value.some((t) => (t === PAID ? paid(w) : streams(w.offers).includes(t))))
-const list = computed(() => wish.filter(fits))
+// 搜尋和排序只影響下面的清單，牆上的主角不跟著換
+const list = computed(() => sortWish(findWish(wish.filter(fits), f.query), f.sort))
+const filtered = computed(() => !!(f.kind || f.chosen.length))
+const clear = () => { f.kind = ''; f.chosen = [] }
+const elsewhere = computed(() => (filtered.value && f.query.trim() && !list.value.length ? findWish(wish, f.query).length : 0))
 
 // 牆上的主角：從篩選後的片裡挑，優先挑現在就看得到的。「換一部」每次都隨機抽，一輪內不重複；兩旁是另外抽的備選，點了就換成那部。
 // 網頁是預先產生好的，所以要等進到瀏覽器才抽；抽好之前先不顯示，避免畫面閃一下換片。
@@ -89,12 +95,18 @@ const wall = computed(() => {
         <button class="tab" :aria-pressed="!chosen.length" @click="chosen = []">全部</button>
         <button v-for="t in tabs" :key="t" class="tab" :aria-pressed="chosen.includes(t)" @click="toggle(t)">{{ t }}</button>
       </div>
-      <p v-if="!list.length" class="muted empty">沒有符合條件的{{ kind || '作品' }}，換個篩選試試。</p>
+      <div class="tools">
+        <span class="muted" role="status">{{ list.length }} 部</span>
+        <label>排列 <select v-model="f.sort" class="pick"><option v-for="(name, k) in SORTS" :key="k" :value="k">{{ name }}</option></select></label>
+        <span class="find"><SearchIcon :size="18" /><input v-model="f.query" type="search" aria-label="在待看片單裡搜尋" placeholder="片名或導演"></span>
+      </div>
+      <p v-if="elsewhere" class="muted empty">目前的篩選裡沒有，整份片單有 {{ elsewhere }} 部符合。<button class="all-of" @click="clear">清除篩選</button></p>
+      <p v-else-if="!list.length" class="muted empty">沒有符合條件的{{ kind || '作品' }}，換個篩選試試。</p>
       <div class="grid">
         <article v-for="w in list" :key="`${w.type}:${w.id}`">
           <PosterImg :path="w.poster" :title="w.title" :size="500" sizes="(max-width: 480px) 44vw, 220px" decorative />
           <h3>{{ w.title }}</h3>
-          <p class="muted meta">{{ join(w.year, kindOf(w)) }}</p>
+          <p class="muted meta">{{ join(w.year, kindOf(w), f.sort === 'score' && w.score ? `TMDB ${score(w.score)}` : '') }}</p>
           <p :class="streams(w.offers).length ? 'yes' : 'muted'">{{ offerLine(w.offers) }}</p>
         </article>
       </div>
@@ -124,6 +136,12 @@ h2 { margin-top: 4px; font-size: 40px; line-height: 1.25; font-weight: 900; }
 .all { padding-top: 52px; padding-bottom: 72px; }
 .tabs + .tabs { margin-top: 8px; }
 .empty { margin-top: 36px; }
+.all-of { min-height: 44px; margin-left: 8px; color: var(--ink); text-decoration: underline; text-underline-offset: 6px; }
+.tools { display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: center; margin-top: 20px; border-top: 1px solid var(--ink); padding-top: 14px; }
+.tools [role='status'] { margin-right: auto; }
+.find { position: relative; display: inline-flex; align-items: center; flex: 0 1 240px; min-width: 180px; }
+.find svg { position: absolute; left: 14px; pointer-events: none; color: var(--muted); }
+.find input { width: 100%; min-height: 44px; padding: 0 14px 0 42px; border: 0; background: #fff; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(44%, 200px), 1fr)); gap: 44px 36px; margin-top: 36px; }
 article { min-width: 0; }
 .grid .poster { box-shadow: 0 18px 26px -12px rgba(18, 32, 29, .5), 0 0 0 1px rgba(18, 32, 29, .12); }

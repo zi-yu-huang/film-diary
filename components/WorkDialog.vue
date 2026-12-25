@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { Work } from '~/composables/useSite'
+import { viewings } from '~/lib/shelf.mjs'
 // 用瀏覽器內建的 <dialog>：Esc 關閉、焦點鎖定、關閉後回到原本的位置都不用自己寫
+const props = defineProps<{ library: Work[] }>()
 const work = defineModel<Work | null>()
 const box = ref<HTMLDialogElement>()
 const revealed = ref(false)
@@ -12,9 +14,11 @@ watch(work, async (w) => {
   if (box.value && !box.value.open) box.value.showModal()
   box.value?.scrollTo(0, 0)
 })
+// 看過不只一次，就列出每次的日期和評分
+const times = computed<Work[]>(() => (work.value ? viewings(props.library, work.value) : []))
 const facts = computed(() => {
   const w = work.value
-  return w ? [['導演', w.director], ['演員', w.cast], ['配樂', w.music], ['獲獎', w.awards], ['觀看日期', w.dates.map(dots).join('、')]].filter(([, v]) => v) : []
+  return w ? [['導演', w.director], ['演員', w.cast], ['配樂', w.music], ['獲獎', w.awards], ['觀看日期', times.value.length > 1 ? '' : w.dates.map(dots).join('、')]].filter(([, v]) => v) : []
 })
 </script>
 
@@ -30,6 +34,14 @@ const facts = computed(() => {
           <div v-if="work.imdb"><div class="serif imdb">{{ work.imdb.toFixed(1) }}</div><small>IMDb</small></div>
         </div>
         <dl><template v-for="[k, v] in facts" :key="k"><dt>{{ k }}</dt><dd>{{ v }}</dd></template></dl>
+        <div v-if="times.length > 1" class="again">
+          <h3>看了 {{ times.length }} 次</h3>
+          <ol>
+            <li v-for="(m, i) in times" :key="m.id" :aria-current="m.id === work.id || undefined">
+              <span>第 {{ i + 1 }} 次</span><span>{{ dots(m.dates[0]) }}</span><span class="score">{{ score(m.rating) }}</span>
+            </li>
+          </ol>
+        </div>
         <div v-if="work.note" class="note">
           <h3>心得</h3>
           <p class="warn">可能有劇透，還沒看過的話，看完再回來讀。</p>
@@ -59,6 +71,11 @@ h2 { font-size: clamp(34px, 5vw, 46px); line-height: 1.2; font-weight: 900; }
 .imdb { font-size: 32px; line-height: 1; }
 dl { display: grid; grid-template-columns: 72px 1fr; gap: 9px 16px; border-top: 1px solid var(--ink); padding-top: 16px; }
 dt { color: var(--muted); }
+.again { margin-top: 24px; border-top: 1px solid var(--ink); padding-top: 16px; }
+ol { margin: 0; padding: 0; list-style: none; }
+li { display: grid; grid-template-columns: 72px 1fr auto; gap: 16px; align-items: baseline; padding: 4px 0; color: var(--muted); }
+li[aria-current] { color: var(--ink); font-weight: 700; }
+li .score { font-size: 22px; }
 .note { margin-top: 24px; border-top: 1px solid var(--ink); padding-top: 16px; }
 h3 { font-size: 22px; margin-bottom: 8px; }
 .warn { margin-bottom: 12px; font-size: 14px; font-weight: 700; color: var(--red); }

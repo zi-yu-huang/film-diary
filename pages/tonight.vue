@@ -1,18 +1,24 @@
 <script setup lang="ts">
-import { TASTES, matching, drawOne } from '~/lib/draw.mjs'
+import { TASTES, NEW_TASTES, matching, drawOne } from '~/lib/draw.mjs'
 import type { Work, Wish } from '~/composables/useSite'
 
-usePageMeta('今晚看什麼', '選好平台、類型和導演，撕開票根，從高分的作品裡抽一部。', '/tonight')
+usePageMeta('今晚看什麼', '選好平台、類型和導演，撕開票根，從看過的高分作品或待看片單裡抽一部。', '/tonight')
 const { library } = useLibrary()
 const { wish } = useWish()
 
-const platforms = platformsIn(library)
-const c = reactive({ have: [] as string[], taste: 'mine' as keyof typeof TASTES, kind: '', genre: '', director: '' })
-const ticket = ref<Work | null>(null)
+// 可以從看過的高分作品重溫，也可以從待看片單抽沒看過的
+interface Draw { id: string; title: string; year: string; poster: string; director: string; genres: string[]; rating: number; imdb: number; offers?: Work['offers']; category?: string; type?: string; score?: number }
+const fresh: Draw[] = wish.map((w) => ({ id: `${w.type}:${w.id}`, type: w.type, title: w.title, year: w.year, poster: w.poster, director: w.director || '', genres: w.genres || [], rating: 0, imdb: 0, score: w.score, offers: w.offers }))
+const from = ref<'seen' | 'new'>('seen')
+const source = computed<Draw[]>(() => (from.value === 'new' ? fresh : library))
+const tastes = computed(() => (from.value === 'new' ? NEW_TASTES : TASTES))
+const platforms = platformsIn([...library, ...wish])
+const c = reactive({ have: [] as string[], taste: 'mine' as keyof typeof TASTES | keyof typeof NEW_TASTES, kind: '', genre: '', director: '' })
+const ticket = ref<Draw | null>(null)
 let last = ''
 
-const pool = computed<Work[]>(() => matching(library, c, kindOf))
-const without = (change: object): Work[] => matching(library, { ...c, ...change }, kindOf)
+const pool = computed<Draw[]>(() => matching(source.value, c, kindOf))
+const without = (change: object): Draw[] => matching(source.value, { ...c, ...change }, kindOf)
 const genres = computed(() => {
   const n = new Map<string, number>()
   for (const m of without({ genre: '' })) for (const g of m.genres) n.set(g, (n.get(g) || 0) + 1)
@@ -26,7 +32,15 @@ watch(c, () => { ticket.value = null; remember.set('movie-site:platforms', c.hav
 onMounted(() => {
   const saved = remember.get<string[]>('movie-site:platforms', []).filter((p) => platforms.includes(p))
   if (saved.length) c.have = saved
+  if (wish.length && remember.get('movie-site:from', 'seen') === 'new') switchTo('new')
 })
+// 兩邊的類型、導演和評分標準不同，換邊就重設；平台留著
+function switchTo(to: 'seen' | 'new') {
+  from.value = to
+  Object.assign(c, { taste: to === 'new' ? 'any' : 'mine', genre: '', director: '' })
+  ticket.value = null
+  remember.set('movie-site:from', to)
+}
 const toggle = (p: string) => { c.have = c.have.includes(p) ? c.have.filter((x) => x !== p) : [...c.have, p] }
 function tear() {
   if (ticket.value) { ticket.value = null; return }
@@ -49,6 +63,10 @@ const onList = (w: Wish) => wished.has(`${w.type}:${w.id}`)
           <span class="muted" role="status">{{ pool.length ? `有 ${pool.length} 部可以抽` : '沒有符合的作品，放寬一個條件試試' }}</span>
         </div>
 
+        <div v-if="wish.length" class="tabs from" role="group" aria-label="從哪裡抽">
+          <button class="tab" :aria-pressed="from === 'seen'" @click="switchTo('seen')">重溫看過的</button>
+          <button class="tab" :aria-pressed="from === 'new'" @click="switchTo('new')">待看片單</button>
+        </div>
         <div class="ticket">
           <div class="main" aria-live="polite">
             <div v-if="!ticket" class="closed">
@@ -59,8 +77,11 @@ const onList = (w: Wish) => wished.has(`${w.type}:${w.id}`)
               <div class="art"><PosterImg :path="ticket.poster" :title="ticket.title" :size="500" eager decorative /></div>
               <div class="info">
                 <h2>{{ ticket.title }}</h2>
-                <p class="meta">{{ join(ticket.year, kindOf(ticket), ticket.genres.join('、')) }}<template v-if="ticket.director"><br>導演　{{ ticket.director }}</template></p>
-                <div class="scores">
+                <p class="meta">{{ join(ticket.year, kindOf(ticket), ticket.genres.join('、')) }}<template v-if="ticket.director"><br>{{ ticket.type === 'tv' ? '創作者' : '導演' }}　{{ ticket.director }}</template></p>
+                <div v-if="from === 'new'" class="scores">
+                  <div v-if="ticket.score"><div class="mine">{{ ticket.score.toFixed(1) }}</div><small>TMDB</small></div>
+                </div>
+                <div v-else class="scores">
                   <div><div class="mine" :class="{ none: !ticket.rating }">{{ score(ticket.rating) }}</div><small>我的評分</small></div>
                   <div v-if="ticket.imdb"><div class="imdb">{{ ticket.imdb.toFixed(1) }}</div><small>IMDb</small></div>
                 </div>
@@ -81,7 +102,7 @@ const onList = (w: Wish) => wished.has(`${w.type}:${w.id}`)
             <div id="have">你有哪些平台</div>
             <div class="tabs"><button v-for="p in platforms" :key="p" class="tab" :aria-pressed="c.have.includes(p)" @click="toggle(p)">{{ p }}</button></div>
           </div>
-          <label>高分<select v-model="c.taste" class="pick"><option v-for="([name], k) in TASTES" :key="k" :value="k">{{ name }}</option></select></label>
+          <label>高分<select v-model="c.taste" class="pick"><option v-for="([name], k) in tastes" :key="k" :value="k">{{ name }}</option></select></label>
           <label>電影還是影集<select v-model="c.kind" class="pick"><option value="">都可以</option><option>電影</option><option>影集</option></select></label>
           <label>類型<select v-model="c.genre" class="pick"><option value="">都可以</option><option v-for="g in genres" :key="g">{{ g }}</option></select></label>
           <label>導演<input v-model="c.director" class="pick" type="search" list="directors" placeholder="不限"><datalist id="directors"><option v-for="d in directors" :key="d" :value="d" /></datalist></label>
@@ -115,6 +136,7 @@ const onList = (w: Wish) => wished.has(`${w.type}:${w.id}`)
 h1 { font-weight: 900; font-size: clamp(52px, 6.2vw, 84px); line-height: 1.1; letter-spacing: -.02em; color: var(--green); }
 
 /* 電影票：兩半各自用遮罩挖出半圓缺口，合起來就是打孔線 */
+.from { margin-bottom: 18px; font-size: 17px; }
 .ticket { display: flex; color: #fff; filter: drop-shadow(0 22px 24px rgba(30, 32, 36, .36)); }
 .main { --hole: radial-gradient(circle 15px at 100% 0, transparent 98%, #000) top / 100% 51% no-repeat, radial-gradient(circle 15px at 100% 100%, transparent 98%, #000) bottom / 100% 51% no-repeat; flex: 1 1 0; min-width: 0; background: repeating-radial-gradient(circle at 78% 50%, rgba(232, 201, 184, .16) 0 1px, transparent 1px 20px) var(--red); -webkit-mask: var(--hole); mask: var(--hole); }
 .stub { --hole: radial-gradient(circle 15px at 0 0, transparent 98%, #000) top / 100% 51% no-repeat, radial-gradient(circle 15px at 0 100%, transparent 98%, #000) bottom / 100% 51% no-repeat; flex: 0 0 260px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 20px; padding: 40px 18px; text-align: center; background: var(--red); border-left: 3px dashed rgba(247, 233, 221, .65); transform-origin: 0 100%; transition: transform .55s cubic-bezier(.3, .7, .3, 1); -webkit-mask: var(--hole); mask: var(--hole); }
