@@ -93,7 +93,7 @@ const wished = new Set(wish.map((w) => `${w.type}:${w.id}`))
       <div class="wrap stage">
         <SiteHeader />
         <div class="top">
-          <h1><span>不知道看什麼？</span><span>我推薦一部</span></h1>
+          <h1>送你一張電影票</h1>
           <div class="muted count">
             <span role="status">{{ status }}</span>
             <button v-if="seen.length" @click="markSeen([])">找回看過的 {{ seen.length }} 部</button>
@@ -168,7 +168,6 @@ const wished = new Set(wish.map((w) => `${w.type}:${w.id}`))
 .room { background: radial-gradient(ellipse 34% 56% at 50% 60%, rgba(255, 255, 255, .95), transparent), linear-gradient(#d6dadb, #e2e5e6 60%, #d3d7d8); }
 .stage { padding-bottom: 64px; container-type: inline-size; }
 .top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 40px; padding: 26px 0 30px; }
-h1 span { display: inline-block; }
 .count { display: flex; flex-wrap: wrap; gap: 0 16px; align-items: center; }
 .count button { min-height: 44px; text-decoration: underline; text-underline-offset: 6px; }
 h1 { font-weight: 900; font-size: clamp(44px, 6.2vw, 84px); line-height: 1.1; letter-spacing: -.02em; color: var(--green); }
