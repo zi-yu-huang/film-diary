@@ -1,6 +1,262 @@
 [
   {
     "type": "movie",
+    "id": 17661,
+    "title": "與我同行",
+    "year": "1944",
+    "poster": "/838yNJnOk6iZj5YK1MoKiN2n1hw.jpg",
+    "added": "2026-12-25"
+  },
+  {
+    "type": "movie",
+    "id": 887,
+    "title": "黃金時代",
+    "year": "1946",
+    "poster": "/gd5EoAU4MM57sW3vlWxJ0NMM8cV.jpg",
+    "added": "2026-12-25"
+  },
+  {
+    "type": "movie",
+    "id": 33667,
+    "title": "君子協定",
+    "year": "1947",
+    "poster": "/aCCRbcmigPk00f34hpJuWZuvABo.jpg",
+    "added": "2026-12-25"
+  },
+  {
+    "type": "movie",
+    "id": 2769,
+    "title": "花都舞影",
+    "year": "1951",
+    "poster": "/ovKjIXYLGd2yFKhzvtFvRd3hVwG.jpg",
+    "added": "2026-12-25"
+  },
+  {
+    "type": "movie",
+    "id": 27191,
+    "title": "戲中之王",
+    "year": "1952",
+    "poster": "/cKI0yGPRh1IlvRKKJRoMZruior8.jpg",
+    "added": "2026-12-25"
+  },
+  {
+    "type": "movie",
+    "id": 654,
+    "title": "岸上風雲",
+    "year": "1954",
+    "poster": "/d4S8LpbCyFJsh1tGgwGQSJdGzKm.jpg",
+    "added": "2026-12-25"
+  },
+  {
+    "type": "movie",
+    "id": 2897,
+    "title": "環遊世界八十天",
+    "year": "1956",
+    "poster": "/kk6Rrwh0toMz9tjuUHdS4O3v2Rk.jpg",
+    "added": "2026-12-25"
+  },
+  {
+    "type": "movie",
+    "id": 17281,
+    "title": "金粉世界",
+    "year": "1958",
+    "poster": "/1SQQwYgfyK0TByWFc1tHmn3GSmT.jpg",
+    "added": "2026-12-25"
+  },
+  {
+    "type": "movie",
+    "id": 665,
+    "title": "賓漢",
+    "year": "1959",
+    "poster": "/nyujUJR8KSKNgitSbbQKEzCB8VW.jpg",
+    "added": "2026-12-25"
+  },
+  {
+    "type": "movie",
+    "id": 284,
+    "title": "公寓春光",
+    "year": "1960",
+    "poster": "/neFYFnQEzwInLgicb15TFnAZfj3.jpg",
+    "added": "2026-12-25"
+  },
+  {
+    "type": "movie",
+    "id": 5769,
+    "title": "湯姆瓊斯",
+    "year": "1963",
+    "poster": "/yKuZKLMhe74PJzaxYLh2s8h4P2P.jpg",
+    "added": "2026-12-25"
+  },
+  {
+    "type": "movie",
+    "id": 11113,
+    "title": "窈窕淑女",
+    "year": "1964",
+    "poster": "/oKtbKSdBEc86sPfvL9sL2mVmEXa.jpg",
+    "added": "2026-12-25"
+  },
+  {
+    "type": "movie",
+    "id": 874,
+    "title": "良相佐國",
+    "year": "1966",
+    "poster": "/kcwcqMitcnRO1SySlX1HKVn7yUV.jpg",
+    "added": "2026-12-25"
+  },
+  {
+    "type": "movie",
+    "id": 10633,
+    "title": "惡夜追緝令",
+    "year": "1967",
+    "poster": "/qFpfALhprXmOAbA5upTNupZw8rq.jpg",
+    "added": "2026-12-25"
+  },
+  {
+    "type": "movie",
+    "id": 17917,
+    "title": "孤雛淚",
+    "year": "1968",
+    "poster": "/1PdONz8NKpEVRJU9Lkcmg7F8aAQ.jpg",
+    "added": "2026-12-25"
+  },
+  {
+    "type": "movie",
+    "id": 1051,
+    "title": "霹靂神探",
+    "year": "1971",
+    "poster": "/pH4saPwMjhnVGwmSH6RkMaHrt3s.jpg",
+    "added": "2026-12-25"
+  },
+  {
+    "type": "movie",
+    "id": 510,
+    "title": "飛越杜鵑窩",
+    "year": "1975",
+    "poster": "/oD2CeMLsZDSQ1vQyJN0P21VMdHv.jpg",
+    "added": "2026-12-25"
+  },
+  {
+    "type": "movie",
+    "id": 1366,
+    "title": "洛基",
+    "year": "1976",
+    "poster": "/bug0ewWF8rIFlVepRNIJG9BRn2T.jpg",
+    "added": "2026-12-25"
+  },
+  {
+    "type": "movie",
+    "id": 12102,
+    "title": "克拉瑪對克拉瑪",
+    "year": "1979",
+    "poster": "/3CUP5V5SWfHSK4qvkZF7lMNyugY.jpg",
+    "added": "2026-12-25"
+  },
+  {
+    "type": "movie",
+    "id": 16619,
+    "title": "凡夫俗子",
+    "year": "1980",
+    "poster": "/5gQLGRmBV8XoqWgkxuRFwe3jZV7.jpg",
+    "added": "2026-12-25"
+  },
+  {
+    "type": "movie",
+    "id": 11050,
+    "title": "親密關係",
+    "year": "1983",
+    "poster": "/l77DRjJuykqKMtD9GTK4YT7qKHW.jpg",
+    "added": "2026-12-25"
+  },
+  {
+    "type": "movie",
+    "id": 279,
+    "title": "阿瑪迪斯",
+    "year": "1984",
+    "poster": "/hlpGjt6BQZSiFRLEB6mIN7WVPii.jpg",
+    "added": "2026-12-25"
+  },
+  {
+    "type": "movie",
+    "id": 606,
+    "title": "遠離非洲",
+    "year": "1985",
+    "poster": "/iiVbSzeITmxri9nhqWCJHTMpzMZ.jpg",
+    "added": "2026-12-25"
+  },
+  {
+    "type": "movie",
+    "id": 792,
+    "title": "前進高棉",
+    "year": "1986",
+    "poster": "/g11FETL6I2H7AC7o9HtkVaAJqo0.jpg",
+    "added": "2026-12-25"
+  },
+  {
+    "type": "movie",
+    "id": 403,
+    "title": "溫馨接送情",
+    "year": "1989",
+    "poster": "/iaCzvcY42HihFxQBTZCTKMpsI0P.jpg",
+    "added": "2026-12-25"
+  },
+  {
+    "type": "movie",
+    "id": 581,
+    "title": "與狼共舞",
+    "year": "1990",
+    "poster": "/nXovJVH3e8IaYwmh9mQAtSZIu92.jpg",
+    "added": "2026-12-25"
+  },
+  {
+    "type": "movie",
+    "id": 424,
+    "title": "辛德勒的名單",
+    "year": "1993",
+    "poster": "/kukYu89yda6NrifW5kpLoOTU7YH.jpg",
+    "added": "2026-12-25"
+  },
+  {
+    "type": "movie",
+    "id": 13,
+    "title": "阿甘正傳",
+    "year": "1994",
+    "poster": "/Ac68G8LkY4AJL6lXpClRP4uJMRV.jpg",
+    "added": "2026-12-25"
+  },
+  {
+    "type": "movie",
+    "id": 409,
+    "title": "英倫情人",
+    "year": "1996",
+    "poster": "/h8F6dyUPSnS07WqR4TK7y2tozdy.jpg",
+    "added": "2026-12-25"
+  },
+  {
+    "type": "movie",
+    "id": 1934,
+    "title": "莎翁情史",
+    "year": "1998",
+    "poster": "/vEPCWYt9DZIYJrNqE8gGFbndmBW.jpg",
+    "added": "2026-12-25"
+  },
+  {
+    "type": "movie",
+    "id": 1574,
+    "title": "芝加哥",
+    "year": "2002",
+    "poster": "/7Eq0EgMyWLyOV0GMVcbyrUPjoSH.jpg",
+    "added": "2026-12-25"
+  },
+  {
+    "type": "movie",
+    "id": 74643,
+    "title": "大藝術家",
+    "year": "2011",
+    "poster": "/lpQxAXhffYXZevb5TMAduiNirnQ.jpg",
+    "added": "2026-12-25"
+  },
+  {
+    "type": "movie",
     "id": 1422,
     "title": "神鬼無間",
     "year": "2006",
