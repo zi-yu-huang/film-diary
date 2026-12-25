@@ -1,5 +1,13 @@
 [
   {
+    "type": "movie",
+    "id": 688,
+    "title": "麥迪遜之橋",
+    "year": "1995",
+    "poster": "/lBTBXbeJpZ2J0eZRYLqOW56qc0i.jpg",
+    "added": "2026-12-25"
+  },
+  {
     "type": "tv",
     "id": 133670,
     "title": "酒鬼都市女人們",
