@@ -177,15 +177,16 @@ test('待看片單：從 TMDB 補類型、導演、評分', async () => {
 })
 
 test('待看片單：排序、搜尋、網址來回轉換', async () => {
-  const { sortWish, findWish, wishToQuery, wishFromQuery } = await import('../lib/shelf.mjs')
+  const { sortWish, findWish, genresIn, wishToQuery, wishFromQuery } = await import('../lib/shelf.mjs')
   const list = [{ title: 'A', year: '2000', score: 7 }, { title: 'B', year: '', score: 9 }, { title: 'C', year: '2020', director: '甲' }]
   const order = (s) => sortWish(list, s).map((w) => w.title).join('')
   assert.deepEqual([order('added'), order('new'), order('old'), order('score')], ['ABC', 'CAB', 'ACB', 'BAC'])
   assert.deepEqual(findWish(list, ' 甲 ').map((w) => w.title), ['C'])
-  const options = { kinds: ['電影', '影集'], tabs: ['Netflix', 'Disney+'] }
-  const f = { kind: '影集', chosen: ['Netflix', 'Disney+'], sort: 'score', query: 'a' }
+  assert.deepEqual(genresIn([{ genres: ['喜劇'] }, { genres: ['劇情', '喜劇'] }, {}]), [['喜劇', 2], ['劇情', 1]])
+  const options = { kinds: ['電影', '影集'], genres: ['喜劇'], tabs: ['Netflix', 'Disney+'] }
+  const f = { kind: '影集', genre: '喜劇', chosen: ['Netflix', 'Disney+'], sort: 'score', query: 'a' }
   assert.deepEqual(wishFromQuery(wishToQuery(f), options), f)
-  assert.deepEqual(wishFromQuery({ kind: 'x', on: 'y,Netflix', sort: 'toString' }, options), { kind: '', chosen: ['Netflix'], sort: 'added', query: '' })
+  assert.deepEqual(wishFromQuery({ kind: 'x', genre: 'x', on: 'y,Netflix', sort: 'toString' }, options), { kind: '', genre: '', chosen: ['Netflix'], sort: 'added', query: '' })
 })
 
 test('推薦給朋友：重看過的只留最近一次，片名不帶編號，原資料不變', async () => {
