@@ -1,14 +1,18 @@
 <script setup lang="ts">
 // 有海報就放海報，沒有就用片名做一張素色的
-const props = withDefaults(defineProps<{ path?: string; title: string; size?: number; framed?: boolean; eager?: boolean; decorative?: boolean }>(), { size: 342 })
+const props = withDefaults(defineProps<{ path?: string; title: string; size?: number; sizes?: string; framed?: boolean; eager?: boolean; decorative?: boolean }>(), { size: 342 })
 const broken = ref(false)
 watch(() => props.path, () => { broken.value = false })
 const src = computed(() => (props.path && !broken.value ? `https://image.tmdb.org/t/p/w${props.size}${props.path}` : ''))
+// 有給 sizes（畫面上實際的寬度），就讓瀏覽器自己挑夠用的最小張
+const srcset = computed(() => (src.value && props.sizes
+  ? [92, 154, 185, 342, 500, 780].filter((w) => w <= props.size).map((w) => `https://image.tmdb.org/t/p/w${w}${props.path} ${w}w`).join(', ')
+  : undefined))
 </script>
 
 <template>
   <span class="poster" :class="{ framed }">
-    <img v-if="src" :key="src" :src="src" :alt="decorative ? '' : `${title} 海報`" :loading="eager ? 'eager' : 'lazy'" decoding="async" @error="broken = true">
+    <img v-if="src" :key="src" :sizes="srcset && sizes" :srcset="srcset" :src="src" :alt="decorative ? '' : `${title} 海報`" :loading="eager ? 'eager' : 'lazy'" decoding="async" @error="broken = true">
     <span v-else class="blank" :aria-hidden="decorative || undefined">{{ title }}</span>
   </span>
 </template>

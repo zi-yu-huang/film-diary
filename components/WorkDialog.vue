@@ -6,10 +6,10 @@ const box = ref<HTMLDialogElement>()
 const revealed = ref(false)
 
 watch(work, async (w) => {
-  if (!w) return
+  if (!w) { if (box.value?.open) box.value.close(); return } // 按上一頁關掉的
   revealed.value = false
   await nextTick()
-  box.value?.showModal()
+  if (box.value && !box.value.open) box.value.showModal()
   box.value?.scrollTo(0, 0)
 })
 const facts = computed(() => {

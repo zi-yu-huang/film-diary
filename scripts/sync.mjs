@@ -4,15 +4,15 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { Client } from '@notionhq/client'
 import { tmdb, fetchOffers } from '../lib/tmdb.mjs'
-import { fromNotion, mergeRewatches, candidates, isTv, unwatched, blocksToText } from '../lib/library.mjs'
+import { fromNotion, mergeRewatches, candidates, pickHit, isTv, unwatched, blocksToText } from '../lib/library.mjs'
 import * as sample from './sample.mjs'
 
-const OUT = 'data/generated/site.json'
+const OUT = 'data/generated'
 const CACHE = '.cache/sync.json'
 const DAY = 86400000
 const NO_OFFERS = { sub: [], free: [], rent: [], buy: [], link: '' }
 
-if (process.argv.includes('--if-missing') && existsSync(OUT)) process.exit(0)
+if (process.argv.includes('--if-missing') && ['library', 'wish'].every((f) => existsSync(`${OUT}/${f}.json`))) process.exit(0)
 if (existsSync('.env')) process.loadEnvFile('.env')
 
 const { NOTION_TOKEN, NOTION_MOVIE_DB, TMDB_API_KEY, CI } = process.env
@@ -22,17 +22,31 @@ const save = (path, data) => {
   writeFileSync(path, JSON.stringify(data))
 }
 
+// 看過和待看分開存，網站每一頁只載入自己用得到的
+const publish = ({ sample, library, wish }) => {
+  save(`${OUT}/library.json`, { sample, library })
+  save(`${OUT}/wish.json`, { updatedAt: new Date().toISOString(), wish })
+}
+
+// 自動比對不到或比對錯的作品，在這裡手動指定：{ "片名|年份|分類": "movie/編號" }
+const fixed = json('data/tmdb-fixes.json', {})
 const wishFile = json('data/watchlist.json', [])
 
 if (!NOTION_TOKEN || !NOTION_MOVIE_DB) {
   // 正式部署一定要有真資料，寧可失敗（舊網站會留著），也不要把示範資料放上線
   if (CI) { console.error('缺少 NOTION_TOKEN 或 NOTION_MOVIE_DB，停止部署。'); process.exit(1) }
   console.log('還沒設定 Notion，先用示範資料。')
-  save(OUT, { updatedAt: new Date().toISOString(), sample: true, library: sample.library, wish: wishFile.map((w) => ({ ...w, offers: NO_OFFERS })) })
+  publish({ sample: true, library: sample.library, wish: wishFile.map((w) => ({ ...w, offers: NO_OFFERS })) })
   process.exit(0)
 }
 
 const cache = { match: {}, offers: {}, notes: {}, ...json(CACHE, {}) }
+// 比對規則改過就全部重查一次；舊的先留著，查詢失敗時還有得用
+const RULES = 2
+if (cache.rules !== RULES) {
+  for (const old of Object.values(cache.match)) old.at = 0
+  cache.rules = RULES
+}
 let warnings = 0
 const warn = (msg) => { if (warnings++ < 10) console.warn('注意：' + msg) }
 
@@ -89,6 +103,7 @@ await pool(stale, 2, async (p) => {
 })
 
 // ---- TMDB：比對作品 ----
+const keyOf = (m) => `${m.title}|${m.year}|${m.category}`
 async function findOnTmdb(m) {
   const first = isTv(m.category) ? 'tv' : 'movie'
   const second = first === 'tv' ? 'movie' : 'tv'
@@ -98,7 +113,7 @@ async function findOnTmdb(m) {
       query, language: 'zh-TW', include_adult: 'false',
       ...(y && { [type === 'tv' ? 'first_air_date_year' : 'year']: y })
     })
-    const hit = res?.results?.[0]
+    const hit = pickHit(res?.results, year, first)
     return hit && { type, id: hit.id, poster: hit.poster_path || '' }
   }
   for (const q of candidates(m.title)) {
@@ -111,7 +126,15 @@ async function findOnTmdb(m) {
 if (!TMDB_API_KEY) console.log('沒有 TMDB_API_KEY，這次不會有海報和平台資料。')
 else {
   await pool(library, 8, async (m) => {
-    const key = `${m.title}|${m.year}|${m.category}`
+    const key = keyOf(m)
+    if (fixed[key]) {
+      const [type, id] = fixed[key].split('/')
+      try {
+        const found = await tmdb(`/${type}/${id}`, TMDB_API_KEY, { language: 'zh-TW' })
+        if (found) { m.hit = { type, id: found.id, poster: found.poster_path || '' }; return }
+        warn(`data/tmdb-fixes.json 裡「${key}」的 ${fixed[key]} 在 TMDB 找不到`)
+      } catch (err) { m.hit = cache.match[key]?.hit || null; warn(`「${m.title}」海報查詢失敗（${err.message}）`); return }
+    }
     const old = cache.match[key]
     // 找到的沿用一個月（海報偶爾會換），沒找到的每週再試一次
     if (old && Date.now() - old.at < (old.hit ? 30 : 7) * DAY) { m.hit = old.hit; return }
@@ -121,6 +144,9 @@ else {
     } catch (err) { m.hit = old?.hit || null; warn(`「${m.title}」海報查詢失敗（${err.message}）`) }
   })
 }
+
+const lost = TMDB_API_KEY ? library.filter((m) => !m.hit) : []
+if (lost.length) console.log(`有 ${lost.length} 部在 TMDB 找不到年份相符的，會用片名代替海報。要指定的話，加到 data/tmdb-fixes.json：\n${lost.map((m) => `  "${keyOf(m)}": "movie/編號"`).join('\n')}`)
 
 // ---- TMDB：台灣平台。抽票只用得到高分的作品，其他的不查 ----
 const high = (m) => m.rating >= 4.5 || m.imdb >= 8
@@ -146,7 +172,7 @@ const libraryOut = library.map((m) => ({
 const wish = unwatched(wishFile, libraryOut)
 await pool(wish, 8, async (w, i) => { wish[i] = { ...w, offers: await offersOf(w.type, w.id, w.title) } })
 
-save(OUT, { updatedAt: new Date().toISOString(), sample: false, library: libraryOut, wish })
+publish({ sample: false, library: libraryOut, wish })
 // 已經從 Notion 刪掉的頁面，心得也從快取清掉
 const alive = new Set(allPages.map((p) => p.id))
 cache.notes = Object.fromEntries(Object.entries(cache.notes).filter(([id]) => alive.has(id)))

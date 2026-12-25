@@ -1,3 +1,7 @@
+// GitHub Pages 的完整網址，分享預覽要用。從「帳號/儲存庫」推出來；用自訂網域的話，設 NUXT_PUBLIC_SITE_URL
+const [owner, name] = (process.env.NUXT_PUBLIC_REPO || '').split('/')
+const siteUrl = process.env.NUXT_PUBLIC_SITE_URL || (owner && name ? `https://${owner}.github.io/${name}` : '')
+
 // 靜態網站：資料在產生網站之前就由 scripts/sync.mjs 抓好，這裡不會碰到 Notion。
 export default defineNuxtConfig({
   compatibilityDate: '2025-01-01',
@@ -26,8 +30,9 @@ export default defineNuxtConfig({
     public: {
       tmdbKey: process.env.NUXT_PUBLIC_TMDB_KEY || '',
       repo: process.env.NUXT_PUBLIC_REPO || '',
-      branch: process.env.NUXT_PUBLIC_BRANCH || 'main'
+      branch: process.env.NUXT_PUBLIC_BRANCH || 'main',
+      siteUrl
     }
   },
-  nitro: { prerender: { routes: ['/', '/wish', '/tonight', '/admin'] } }
+  nitro: { prerender: { routes: ['/', '/wish', '/tonight', '/review', '/admin'] } }
 })

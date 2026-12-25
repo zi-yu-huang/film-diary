@@ -1,8 +1,8 @@
 <script setup lang="ts">
 defineProps<{ home?: boolean }>()
-const links = [['/', '看過'], ['/wish', '待看片單'], ['/tonight', '今晚看什麼']] as const
+const links = [['/', '看過'], ['/wish', '待看片單'], ['/tonight', '今晚看什麼'], ['/review', '年度回顧']] as const
 const route = useRoute()
-const here = computed(() => route.path.replace(/\/$/, '') || '/')
+const here = computed(() => pageOf(route.path))
 </script>
 
 <template>

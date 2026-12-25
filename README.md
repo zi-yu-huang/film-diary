@@ -7,20 +7,22 @@
 | 看過 | `/` | 最近的滿分、私藏的滿分、歷年觀賞 |
 | 待看片單 | `/wish` | 想看的作品，和台灣哪個平台看得到 |
 | 今晚看什麼 | `/tonight` | 依平台、高分、類型、導演抽一部；也能用片名查平台 |
+| 年度回顧 | `/review` | 每月觀影量、最常看的類型和導演、和 IMDb 差最多的片 |
 | 管理 | `/admin` | 新增、移除待看。不在選單上，要直接輸入網址 |
 
 ## 資料怎麼來
 
 ```
 Notion（評分、心得）─┐
-data/watchlist.json ─┼─ scripts/sync.mjs ─ data/generated/site.json ─ 靜態網站
+data/watchlist.json ─┼─ scripts/sync.mjs ─ data/generated/*.json ─ 靜態網站
 TMDB（海報、平台）───┘
 ```
 
 GitHub 每 4 小時自動跑一次；在 `/admin` 修改片單，或把程式推上 `main`，也會馬上重跑。
 
 - **評分和心得**：照舊寫在 Notion。頁面裡的文字會**公開**顯示成心得（先模糊，點了才看得到）。
-- **重看**：同片名、同年份的紀錄會合併成一部，日期都留著。
+- **重看**：同片名、同年份的紀錄會合併成一部，日期都留著。片名加上「(1)」的會各自算一部，分數分開記。
+- **海報配錯或沒有海報**：年份差超過一年的不會採用。同步時會列出找不到的作品，把 TMDB 編號加到 `data/tmdb-fixes.json` 就能指定。
 - **待看 → 看過**：作品出現在 Notion 後，就會自動離開待看片單。
 - **抽票**：高分是指我給 4.5 以上，或 IMDb 8 以上。要改在 `lib/draw.mjs`；門檻調低的話，`scripts/sync.mjs` 的 `high` 也要一起改。
 - **Notion 欄位名稱**：有改的話，改 `lib/library.mjs` 的 `fromNotion`。

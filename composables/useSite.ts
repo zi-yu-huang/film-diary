@@ -1,5 +1,3 @@
-import site from '~/data/generated/site.json'
-
 export interface Offers { sub: string[]; free: string[]; rent: string[]; buy: string[]; link: string }
 export interface Work {
   id: string; title: string; director: string; year: string; genres: string[]
@@ -9,9 +7,6 @@ export interface Work {
 }
 export interface WishItem { type: string; id: number; title: string; year: string; poster: string; added?: string }
 export interface Wish extends WishItem { offers: Offers }
-
-const data = site as unknown as { updatedAt: string; sample: boolean; library: Work[]; wish: Wish[] }
-export const useSite = () => data
 
 // ---- 顯示用的小工具 ----
 const TV = ['外文影集', '韓劇', '日劇', '台劇', '影集']
@@ -24,6 +19,9 @@ export const average = (list: Work[]) => {
   return rated.length ? (rated.reduce((a, m) => a + m.rating, 0) / rated.length).toFixed(1) : '0.0'
 }
 export const join = (...parts: (string | undefined)[]) => parts.filter(Boolean).join('，')
+
+// GitHub Pages 會在網址結尾加「/」，比對是不是同一頁之前先拿掉
+export const pageOf = (path: string) => path.replace(/\/+$/, '') || '/'
 
 // 免月租就看得到的，和訂閱看得到的，都算「看得到」
 export const streams = (o?: Offers) => (o ? [...o.sub, ...o.free] : [])

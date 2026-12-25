@@ -3,7 +3,7 @@ import type { Wish, WishItem } from '~/composables/useSite'
 import { parseTitleList, findTitle } from '~/lib/tmdb.mjs'
 
 useHead({ title: '新增待看｜觀影紀錄', meta: [{ name: 'robots', content: 'noindex' }] })
-const site = useSite()
+const site = useWish()
 const gh = useWatchlistRepo()
 const { query, results, message, enabled } = useTitleSearch()
 

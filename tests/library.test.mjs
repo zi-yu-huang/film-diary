@@ -110,3 +110,51 @@ test('待看片單牆：換一部是隨機的，一輪內不重複，兩旁不�
   // 只有一部
   assert.deepEqual(drawWall([{ id: 9 }]).sides, [])
 })
+
+test('TMDB 比對：年份對不上就不採用，影集可以比首播晚', async () => {
+  const { pickHit } = await import('../lib/library.mjs')
+  const old = { id: 1, release_date: '1994-06-15' }
+  const now = { id: 2, release_date: '2019-07-12' }
+  assert.equal(pickHit([old, now], '2019', 'movie').id, 2)
+  assert.equal(pickHit([old], '2019', 'movie'), null)
+  assert.equal(pickHit([now], '2018', 'movie').id, 2)
+  assert.equal(pickHit([old], '', 'movie').id, 1)
+  assert.equal(pickHit([{ id: 3, first_air_date: '2016-07-15' }], '2022', 'tv').id, 3)
+  assert.equal(pickHit([{ id: 3, first_air_date: '2016-07-15' }], '2010', 'tv'), null)
+  assert.equal(pickHit(undefined, '2010', 'tv'), null)
+})
+
+test('重看的「(1)」各自算一部，但用原片名查海報', () => {
+  assert.equal(mergeRewatches([row({ title: '跟蹤', year: '1998', rating: 5 }), row({ title: '跟蹤 (1)', year: '1998', rating: 4 })]).length, 2)
+  assert.deepEqual(candidates('跟蹤 (1)'), ['跟蹤'])
+})
+
+test('人名欄位清掉雜字', async () => {
+  const { tidyNames } = await import('../lib/library.mjs')
+  assert.equal(tidyNames('奧利弗·里德主演、• 菲比·布里傑斯、 保羅·萊瑟等'), '奧利弗·里德、菲比·布里傑斯、保羅·萊瑟')
+  assert.equal(tidyNames(''), '')
+})
+
+test('首頁篩選：搜尋包含演員，網址來回轉換不變，亂寫的值不理會', async () => {
+  const { search, toQuery, fromQuery } = await import('../lib/shelf.mjs')
+  const base = { year: '2026', category: '全部', genre: '', rating: '', noted: false, sort: 'date', query: '' }
+  const m = { title: '星際效應', director: '諾蘭', cast: '安·海瑟薇', dates: ['2020-06-12'], category: '電影', genres: ['科幻'], rating: 5, note: '' }
+  assert.equal(search([m], { ...base, query: '海瑟薇' }).length, 0)
+  assert.equal(search([m], { ...base, query: '海瑟薇' }, '').length, 1)
+  assert.equal(search([m], { ...base, year: '', noted: true }).length, 0)
+  const options = { years: ['2020', '2026'], categories: ['全部', '電影'], genres: ['科幻'], ratings: [5, 4.5] }
+  assert.deepEqual(toQuery(base, '2026'), {})
+  const f = { year: '', category: '電影', genre: '科幻', rating: '4.5', noted: true, sort: 'score', query: 'a' }
+  assert.deepEqual(fromQuery(toQuery(f, '2026'), options), f)
+  assert.deepEqual(fromQuery({ year: '1800', rating: 'x', sort: 'y', genre: ['?'] }, options), base)
+})
+
+test('年度回顧的統計', async () => {
+  const { review } = await import('../lib/stats.mjs')
+  const m = (title, o) => ({ title, director: '甲', genres: ['劇情'], rating: 4, imdb: 8, dates: ['2026-03-01'], ...o })
+  const r = review([m('A', { rating: 5, imdb: 7 }), m('A (1)', { director: '甲、乙', dates: ['2026-12-01'] }), m('B', { rating: 2, imdb: 8, director: '丙', genres: [] }), m('C', { rating: 0 })])
+  assert.deepEqual([r.months[2], r.months[11], r.full, r.again], [3, 1, 1, 1])
+  assert.deepEqual(r.directors, [['甲', 3]])
+  assert.deepEqual(r.genres, [['劇情', 3]])
+  assert.deepEqual([r.above.map((x) => x.title), r.below.map((x) => x.title)], [['A'], ['B']])
+})

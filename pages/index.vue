@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import type { Work } from '~/composables/useSite'
+import { yearOf, search, toQuery, fromQuery } from '~/lib/shelf.mjs'
 
-const { library, sample } = useSite()
+const { library, sample } = useLibrary()
+usePageMeta('', `我看過的 ${library.length} 部電影與影集，每部都有評分。`, '/')
 const all = [...library].sort((a, b) => (b.dates[0] || '').localeCompare(a.dates[0] || ''))
-const yearOf = (m: Work) => (m.dates[0] || '').slice(0, 4)
-const open = ref<Work | null>(null)
+const open = useOpenWork(all)
 
 // 開場：最近一部滿分掛大的，旁邊是最近看的兩部
 const hero = all.find((m) => m.rating === 5) || all[0]
@@ -24,21 +24,58 @@ const categories = ['全部', ...new Set(all.map((m) => m.category))]
 const genres = [...new Set(all.flatMap((m) => m.genres))].sort((a, b) => a.localeCompare(b, 'zh-TW'))
 const ratings = [...new Set(all.map((m) => m.rating).filter(Boolean))].sort((a, b) => b - a)
 
-const f = reactive({ year: years.at(-1) || '', category: '全部', genre: '', rating: '', sort: 'date', query: '' })
+const latest = years.at(-1) || ''
+const notes = all.filter((m) => m.note).length
+const f = reactive({ year: latest, category: '全部', genre: '', rating: '', noted: false, sort: 'date', query: '' })
 const limit = ref(STEP)
 const view = ref<'wall' | 'rows'>('wall')
 watch(f, () => { limit.value = STEP })
 
 const list = computed(() => {
-  const q = f.query.trim().toLowerCase()
-  const hit = all.filter((m) =>
-    (!f.year || yearOf(m) === f.year)
-    && (f.category === '全部' || m.category === f.category)
-    && (!f.genre || m.genres.includes(f.genre))
-    && (!f.rating || m.rating === Number(f.rating))
-    && (!q || `${m.title}${m.director}`.toLowerCase().includes(q)))
+  const hit = search(all, f)
   return f.sort === 'score' ? hit.sort((a, b) => b.rating - a.rating) : hit
 })
+// 這一年沒有，但別年有
+const elsewhere = computed(() => (f.year && !list.value.length ? search(all, f, '').length : 0))
+
+// 開始搜尋就改找全部年份，清空後回到原本那一年。搜尋中還是可以再點年份縮小範圍
+let before = ''
+const query = computed({
+  get: () => f.query,
+  set(v: string) {
+    if (v.trim() && !f.query.trim()) { before = f.year; f.year = '' }
+    else if (!v.trim() && f.query.trim() && !f.year) f.year = before
+    f.query = v
+  }
+})
+
+// 篩選條件寫進網址，重新整理或分享都還在
+const route = useRoute()
+const router = useRouter()
+const home = pageOf(route.path)
+const options = { years, categories, genres, ratings }
+const same = (a: object, b: object) => JSON.stringify(a) === JSON.stringify(b)
+let later: ReturnType<typeof setTimeout> | undefined
+function readUrl() {
+  const next = fromQuery(route.query, options)
+  if (!same(toQuery(next, latest), toQuery(f, latest))) Object.assign(f, next)
+}
+onMounted(() => {
+  readUrl()
+  watch(f, () => {
+    clearTimeout(later)
+    later = setTimeout(() => {
+      later = undefined
+      if (pageOf(route.path) !== home) return
+      const now = toQuery(f, latest)
+      if (same(now, toQuery(fromQuery(route.query, options), latest))) return
+      router.replace({ query: { ...now, ...(route.query.work && { work: route.query.work }) } })
+    }, 300)
+  })
+  // 按上一頁、下一頁，或點選單回到首頁。自己剛改完還沒寫進網址時不要讀回來
+  watch(() => route.query, () => { if (pageOf(route.path) === home && !later) readUrl() })
+})
+onBeforeUnmount(() => clearTimeout(later))
 const left = computed(() => Math.max(0, list.value.length - limit.value))
 
 const shelf = ref<HTMLElement>()
@@ -46,7 +83,7 @@ const bars = ref<HTMLElement>()
 // 手機上長條圖放不下，捲到最右邊（最近的年份）
 onMounted(() => { if (bars.value) bars.value.scrollLeft = bars.value.scrollWidth })
 function showFive() {
-  Object.assign(f, { year: '', category: '全部', genre: '', rating: '5', query: '' })
+  Object.assign(f, { year: '', category: '全部', genre: '', rating: '5', noted: false, query: '' })
   shelf.value?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
 }
 </script>
@@ -87,7 +124,7 @@ function showFive() {
         </div>
         <div class="grid">
           <button v-for="m in shown" :key="m.id" @click="open = m">
-            <PosterImg :path="m.poster" :title="m.title" decorative />
+            <PosterImg :path="m.poster" :title="m.title" :size="500" sizes="(max-width: 480px) 44vw, 200px" decorative />
             <strong>{{ m.title }}</strong><span>{{ dots(m.dates[0]) }}</span>
           </button>
         </div>
@@ -117,6 +154,7 @@ function showFive() {
         <div class="selects">
           <label>類型 <select v-model="f.genre" class="pick"><option value="">全部</option><option v-for="g in genres" :key="g">{{ g }}</option></select></label>
           <label>評分 <select v-model="f.rating" class="pick"><option value="">全部</option><option v-for="r in ratings" :key="r" :value="String(r)">{{ r.toFixed(1) }}</option></select></label>
+          <button v-if="notes" class="tab" :aria-pressed="f.noted" @click="f.noted = !f.noted">有心得 {{ notes }}</button>
           <label>排列 <select v-model="f.sort" class="pick"><option value="date">最近看的</option><option value="score">評分高到低</option></select></label>
         </div>
       </div>
@@ -125,7 +163,7 @@ function showFive() {
         <h3>{{ f.year || '全部年份' }}</h3>
         <span class="muted total" role="status">{{ list.length }} 部，平均 {{ average(list) }} 分</span>
         <div class="tools">
-          <span class="find"><SearchIcon :size="18" /><input v-model="f.query" type="search" aria-label="在看過的作品裡搜尋" placeholder="找片名或導演"></span>
+          <span class="find"><SearchIcon :size="18" /><input v-model="query" type="search" aria-label="在看過的作品裡搜尋" placeholder="片名或人名"></span>
           <span class="switch" role="group" aria-label="顯示方式">
             <button :aria-pressed="view === 'wall'" @click="view = 'wall'">海報</button><button :aria-pressed="view === 'rows'" @click="view = 'rows'">清單</button>
           </span>
@@ -134,18 +172,20 @@ function showFive() {
 
       <div v-if="view === 'wall'" class="wall">
         <button v-for="m in list.slice(0, limit)" :key="m.id" :title="m.title" @click="open = m">
-          <PosterImg :path="m.poster" :title="m.title" decorative />
+          <PosterImg :path="m.poster" :title="m.title" sizes="(max-width: 480px) 40vw, 130px" decorative />
+          <span v-if="m.note" class="noted">心得</span>
           <span class="cap"><strong>{{ m.title }}</strong><span class="score">{{ score(m.rating) }}</span></span>
         </button>
       </div>
       <div v-else class="rows">
         <button v-for="m in list.slice(0, limit)" :key="m.id" @click="open = m">
-          <span class="thumb"><PosterImg :path="m.poster" :title="m.title" :size="154" decorative /></span>
-          <span class="what"><strong>{{ m.title }}</strong><small>{{ join(m.director, m.year) }}</small></span>
+          <span class="thumb"><PosterImg :path="m.poster" :title="m.title" :size="154" sizes="40px" decorative /></span>
+          <span class="what"><strong>{{ m.title }}</strong><small>{{ join(m.director, m.year, m.note && '有心得') }}</small></span>
           <small>{{ dots(m.dates[0]) }}</small><span class="score">{{ score(m.rating) }}</span>
         </button>
       </div>
-      <p v-if="!list.length" class="muted">沒有符合的作品，換個條件看看。</p>
+      <p v-if="elsewhere" class="muted">{{ f.year }} 年沒有符合的作品，其他年份有 {{ elsewhere }} 部。<button class="all" @click="f.year = ''">看全部年份</button></p>
+      <p v-else-if="!list.length" class="muted">沒有符合的作品，換個條件看看。</p>
       <div v-if="left" class="more"><button class="btn-line" @click="limit += STEP">再看 {{ Math.min(STEP, left) }} 部，還有 {{ left }} 部</button></div>
     </main>
 
@@ -214,7 +254,8 @@ figcaption strong { display: block; font: 700 18px/1.55 var(--serif); }
 .switch button { min-height: 44px; padding: 0 18px; }
 .switch [aria-pressed='true'] { background: var(--green); color: #fff; font-weight: 700; }
 .wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(102px, 1fr)); gap: 26px 18px; }
-.wall button { text-align: left; min-width: 0; align-self: start; }
+.noted { position: absolute; top: 0; right: 0; padding: 1px 7px; background: var(--red); color: #fff; font-size: 12px; font-weight: 700; }
+.wall button { position: relative; text-align: left; min-width: 0; align-self: start; }
 .wall .poster { box-shadow: 0 10px 16px -8px rgba(18, 32, 29, .55), 0 0 0 1px rgba(18, 32, 29, .14); }
 .cap { display: flex; gap: 6px; align-items: baseline; margin-top: 9px; line-height: 1.35; }
 .cap strong { flex: 1; min-width: 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

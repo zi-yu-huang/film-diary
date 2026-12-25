@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { Wish } from '~/composables/useSite'
 import { drawWall } from '~/lib/draw.mjs'
-useHead({ title: '待看片單｜觀影紀錄' })
-const { wish } = useSite()
+usePageMeta('待看片單', '我想看的電影與影集，和台灣哪個平台看得到。', '/wish')
+const { wish } = useWish()
 const ready = wish.filter((w) => streams(w.offers).length)
 
 // 平台篩選可以複選：選了幾個平台，就列出在其中任一個看得到的片。什麼都不選等於全部。
@@ -92,7 +92,7 @@ const wall = computed(() => {
       <p v-if="!list.length" class="muted empty">沒有符合條件的{{ kind || '作品' }}，換個篩選試試。</p>
       <div class="grid">
         <article v-for="w in list" :key="`${w.type}:${w.id}`">
-          <PosterImg :path="w.poster" :title="w.title" decorative />
+          <PosterImg :path="w.poster" :title="w.title" :size="500" sizes="(max-width: 480px) 44vw, 220px" decorative />
           <h3>{{ w.title }}</h3>
           <p class="muted meta">{{ join(w.year, kindOf(w)) }}</p>
           <p :class="streams(w.offers).length ? 'yes' : 'muted'">{{ offerLine(w.offers) }}</p>

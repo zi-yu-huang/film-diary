@@ -2,8 +2,9 @@
 import { TASTES, matching, drawOne } from '~/lib/draw.mjs'
 import type { Work, Wish } from '~/composables/useSite'
 
-useHead({ title: '今晚看什麼｜觀影紀錄' })
-const { library, wish } = useSite()
+usePageMeta('今晚看什麼', '選好平台、類型和導演，撕開票根，從高分的作品裡抽一部。', '/tonight')
+const { library } = useLibrary()
+const { wish } = useWish()
 
 const platforms = platformsIn(library)
 const c = reactive({ have: [] as string[], taste: 'mine' as keyof typeof TASTES, kind: '', genre: '', director: '' })
