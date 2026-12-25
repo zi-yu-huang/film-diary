@@ -1,6 +1,14 @@
 [
   {
     "type": "movie",
+    "id": 37563,
+    "title": "夏天的故事",
+    "year": "1996",
+    "poster": "/5Bz2ayCB8uIXOAyDBBPBu5WFVaR.jpg",
+    "added": "2026-12-25"
+  },
+  {
+    "type": "movie",
     "id": 688,
     "title": "麥迪遜之橋",
     "year": "1995",
