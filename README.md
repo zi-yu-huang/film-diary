@@ -72,7 +72,7 @@ npm run dev     # http://localhost:3000
 - 公開儲存庫如果 60 天沒有任何更新，GitHub 會暫停定時執行，到 Actions 分頁按一下就會恢復。
 - 更新失敗時，網站會維持上一次成功的樣子。
 - 平台資料來自 JustWatch（透過 TMDB），friDay影音、MyVideo、Hami Video 可能不完整。頁尾的來源標示是使用條款要求，不要拿掉。
-- 「即將下架」的日期來自 JustWatch 網站自用的查詢介面（`lib/leaving.mjs`），一天查一次，不是正式公開的 API，可能失效，自動查詢也可能不符合他們的使用條款。目前只有 HBO Max 和 Prime Video 有日期。查詢失敗會沿用上次的，連續 7 天失敗就不顯示，不影響網站其他部分。
+- 「即將下架」的日期來自 JustWatch 網站自用的查詢介面（`lib/leaving.mjs`），一天查一次，片子的對照編號先存在 `data/justwatch-ids.json`，新加的片會自動補查，隔天才有日期。不是正式公開的 API，可能失效，自動查詢也可能不符合他們的使用條款。目前只有 HBO Max 和 Prime Video 有日期。查詢失敗會沿用上次的，連續 7 天失敗就不顯示，不影響網站其他部分。
 
 ## 測試
 

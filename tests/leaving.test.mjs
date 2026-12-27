@@ -28,19 +28,27 @@ test('只列 60 天內的，最趕的在前，過期的不列', () => {
   assert.equal(taiwanDate('2026-12-26T16:30:00Z'), '2026-12-27')
 })
 
-test('一天只查一次，找過的編號沿用，編號失效會丟掉', async () => {
+test('一天只查一次；先查好的編號直接用，新片找到後下次才有日期', async () => {
   let searches = 0
   const query = async (q, v) => (v ? (searches++, found(node('m', '1'))) : { n0: { offers: [offer('HBO Max', '2027-01-15')] } })
-  const first = await fetchLeaving([film], undefined, 100 * HOUR, query)
-  assert.deepEqual(first.dates, { 'movie:1': [{ name: 'HBO Max', date: '2027-01-15' }] })
-  assert.equal(await fetchLeaving([film], first, 104 * HOUR, query), first)
-  await fetchLeaving([film], first, 124 * HOUR, query)
+  const gone = { 'movie:1': [{ name: 'HBO Max', date: '2027-01-15' }] }
+  const run = (old, seed, hour) => fetchLeaving([film], old, seed, hour * HOUR, query, 0)
+  assert.deepEqual((await run(undefined, { 'movie:1': 'm' }, 100)).dates, gone)
+  assert.equal(searches, 0)
+  const first = await run(undefined, {}, 100)
+  assert.deepEqual([first.dates, first.ids['movie:1'].id, searches], [{}, 'm', 1])
+  assert.equal(await run(first, {}, 104), first)
+  assert.deepEqual((await run(first, {}, 124)).dates, gone)
   assert.equal(searches, 1)
-  await assert.rejects(fetchLeaving([film], first, 124 * HOUR, async () => ({ n0: null })), /沒有回傳/)
 })
 
-test('查詢失敗會丟出錯誤，舊資料一週內還能用', async () => {
-  await assert.rejects(fetchLeaving([film], undefined, 0, async () => { throw new Error('JustWatch 403') }), /403/)
+test('查日期失敗會丟出錯誤，搜尋新片失敗不影響日期，舊資料一週內還能用', async () => {
+  const seed = { 'movie:1': 'm' }
+  const fail = async () => { throw new Error('JustWatch 429') }
+  await assert.rejects(fetchLeaving([film], undefined, seed, 0, fail, 0), /429/)
+  await assert.rejects(fetchLeaving([film], undefined, seed, 0, async () => ({ n0: null }), 0), /沒有回傳/)
+  const half = async (q, v) => (v ? fail() : { n0: { offers: [offer('HBO Max', '2027-01-15')] } })
+  assert.equal((await fetchLeaving([film, { ...film, id: 2 }], undefined, seed, 0, half, 0)).dates['movie:1'].length, 1)
   assert.equal(stillFresh({ at: HOUR }, 6 * 24 * HOUR), true)
   assert.equal(stillFresh({ at: HOUR }, 8 * 24 * HOUR), false)
   assert.equal(stillFresh(undefined), false)

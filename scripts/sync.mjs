@@ -182,7 +182,7 @@ await pool(wish, 8, async (w, i) => {
 })
 
 // ---- JustWatch：下架日。查詢失敗就沿用上次的，不影響其他資料 ----
-try { cache.leaving = await fetchLeaving(wish, cache.leaving) }
+try { cache.leaving = await fetchLeaving(wish, cache.leaving, json('data/justwatch-ids.json', {})) }
 catch (err) { warn(`下架日查詢失敗，沿用上次的（${err.message}）`) }
 if (stillFresh(cache.leaving)) {
   for (const w of wish) {
