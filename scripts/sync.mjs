@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { Client } from '@notionhq/client'
 import { tmdb, fetchOffers, fetchInfo } from '../lib/tmdb.mjs'
 import { fromNotion, mergeRewatches, candidates, pickHit, isAnime, isTv, unwatched, blocksToText } from '../lib/library.mjs'
+import { fetchLeaving, stillFresh } from '../lib/leaving.mjs'
 import * as sample from './sample.mjs'
 
 const OUT = 'data/generated'
@@ -179,6 +180,16 @@ await pool(wish, 8, async (w, i) => {
   }
   wish[i] = { ...w, ...(cache.info[key] || { genres: [], director: '', score: 0, offers: NO_OFFERS }) }
 })
+
+// ---- JustWatch：下架日。查詢失敗就沿用上次的，不影響其他資料 ----
+try { cache.leaving = await fetchLeaving(wish, cache.leaving) }
+catch (err) { warn(`下架日查詢失敗，沿用上次的（${err.message}）`) }
+if (stillFresh(cache.leaving)) {
+  for (const w of wish) {
+    const leaving = cache.leaving.dates[`${w.type}:${w.id}`]
+    if (leaving) w.leaving = leaving
+  }
+}
 
 publish({ sample: false, library: libraryOut, wish })
 // 已經從 Notion 刪掉的頁面，心得也從快取清掉

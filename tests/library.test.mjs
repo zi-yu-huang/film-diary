@@ -184,9 +184,9 @@ test('待看片單：排序、搜尋、網址來回轉換', async () => {
   assert.deepEqual(findWish(list, ' 甲 ').map((w) => w.title), ['C'])
   assert.deepEqual(genresIn([{ genres: ['喜劇'] }, { genres: ['劇情', '喜劇'] }, {}]), [['喜劇', 2], ['劇情', 1]])
   const options = { kinds: ['電影', '影集'], genres: ['喜劇'], tabs: ['Netflix', 'Disney+'] }
-  const f = { kind: '影集', genre: '喜劇', chosen: ['Netflix', 'Disney+'], sort: 'score', query: 'a' }
+  const f = { kinds: ['影集'], genres: ['喜劇'], chosen: ['Netflix', 'Disney+'], sort: 'score', query: 'a' }
   assert.deepEqual(wishFromQuery(wishToQuery(f), options), f)
-  assert.deepEqual(wishFromQuery({ kind: 'x', genre: 'x', on: 'y,Netflix', sort: 'toString' }, options), { kind: '', genre: '', chosen: ['Netflix'], sort: 'added', query: '' })
+  assert.deepEqual(wishFromQuery({ kind: 'x', genre: 'x', on: 'y,Netflix', sort: 'toString' }, options), { kinds: [], genres: [], chosen: ['Netflix'], sort: 'added', query: '' })
 })
 
 test('推薦給朋友：重看過的只留最近一次，片名不帶編號，原資料不變', async () => {

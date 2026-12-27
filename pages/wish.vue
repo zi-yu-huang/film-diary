@@ -2,44 +2,57 @@
 import type { Wish } from '~/composables/useSite'
 import { drawWall } from '~/lib/draw.mjs'
 import { SORTS, sortWish, findWish, genresIn, wishToQuery, wishFromQuery } from '~/lib/shelf.mjs'
+import { leavingSoon, taiwanDate } from '~/lib/leaving.mjs'
 usePageMeta('待看片單', '我想看的電影與影集，和台灣哪個平台看得到。', '/wish')
-const { wish } = useWish()
+const { wish, updatedAt } = useWish()
 const ready = wish.filter((w) => streams(w.offers).length)
 
-// 平台篩選可以複選：選了幾個平台，就列出在其中任一個看得到的片。什麼都不選等於全部。
+// 種類、類型、平台都可以複選：同一組裡符合任一個就列出來，不同組要同時符合。一組什麼都不選等於全部。
 const PAID = '租借或購買'
 const paid = (w: Wish) => !!(w.offers.rent.length || w.offers.buy.length)
 const tabs = [...platformsIn(wish), ...(wish.some(paid) ? [PAID] : [])]
-const f = reactive({ kind: '', genre: '', chosen: [] as string[], sort: 'added', query: '' })
-const { kind, genre, chosen } = toRefs(f)
-const toggle = (t: string) => { chosen.value = chosen.value.includes(t) ? chosen.value.filter((x) => x !== t) : [...chosen.value, t] }
-// 電影或影集只能單選，和類型、平台篩選一起套用。
-const KINDS = ['電影', '影集'] as const
-const kinds = KINDS.filter((k) => wish.some((w) => kindOf(w) === k))
+const kinds = ['電影', '影集'].filter((k) => wish.some((w) => kindOf(w) === k))
 const genres = genresIn(wish).map(([g]) => g)
+const f = reactive({ kinds: [] as string[], genres: [] as string[], chosen: [] as string[], sort: 'added', query: '' })
 useFilterUrl(f, wishToQuery, (q) => wishFromQuery(q, { kinds, genres, tabs }))
-const count = (k: string) => wish.filter((w) => kindOf(w) === k).length
-const fitsRest = (w: Wish) => (!kind.value || kindOf(w) === kind.value)
-  && (!chosen.value.length || chosen.value.some((t) => (t === PAID ? paid(w) : streams(w.offers).includes(t))))
-const fits = (w: Wish) => fitsRest(w) && (!genre.value || !!w.genres?.includes(genre.value))
-// 類型後面的部數跟著電影／影集和平台篩選變，順序固定。沒有片的類型不列，正在選的除外
-const genreTabs = computed(() => {
-  const n = new Map(genresIn(wish.filter(fitsRest)))
-  return genres.filter((g) => n.has(g) || g === genre.value).map((g) => ({ name: g, count: n.get(g) || 0 }))
-})
+const GROUPS = [
+  { key: 'kinds', name: '種類', all: kinds, has: (w: Wish, t: string) => kindOf(w) === t },
+  { key: 'genres', name: '類型', all: genres, has: (w: Wish, t: string) => !!w.genres?.includes(t) },
+  { key: 'chosen', name: '平台', all: tabs, has: (w: Wish, t: string) => (t === PAID ? paid(w) : streams(w.offers).includes(t)) }
+] as const
+type Key = typeof GROUPS[number]['key']
+const fits = (w: Wish, except?: Key) => GROUPS.every((g) => g.key === except || !f[g.key].length || f[g.key].some((t) => g.has(w, t)))
+// 每個選項後面的部數跟著其他組的篩選變，順序固定。選項多的先列前幾個，按「更多」才展開；正在選的一定看得到
+const FEW = 8
+const more = reactive({ kinds: false, genres: false, chosen: false })
+const groups = computed(() => GROUPS.filter((g) => g.all.length > 1).map((g) => {
+  const rest = wish.filter((w) => fits(w, g.key))
+  const options = g.all.map((name) => ({ name, count: rest.filter((w) => g.has(w, name)).length }))
+  return { ...g, shown: options.filter((o, i) => more[g.key] || i < FEW || o.name === PAID || f[g.key].includes(o.name)), total: options.length }
+}))
+const active = computed(() => f.kinds.length + f.genres.length + f.chosen.length)
+const panel = ref(false) // 手機上篩選預設收起來
 // 最近想看什麼：片單本來就是最近加入的在前，看前 30 部最多的是哪幾種
 const RECENT = 30
 const recent = wish.length > RECENT ? genresIn(wish.slice(0, RECENT)).slice(0, 3) : []
 // 搜尋和排序只影響下面的清單，牆上的主角不跟著換
-const list = computed(() => sortWish(findWish(wish.filter(fits), f.query), f.sort))
-const filtered = computed(() => !!(f.kind || f.genre || f.chosen.length))
-const clear = () => { f.kind = ''; f.genre = ''; f.chosen = [] }
-const elsewhere = computed(() => (filtered.value && f.query.trim() && !list.value.length ? findWish(wish, f.query).length : 0))
+const list = computed(() => sortWish(findWish(wish.filter((w) => fits(w)), f.query), f.sort))
+const clear = () => { f.kinds = []; f.genres = []; f.chosen = [] }
+const elsewhere = computed(() => (active.value && f.query.trim() && !list.value.length ? findWish(wish, f.query).length : 0))
+
+// 即將下架：網頁是預先產生的，剩幾天要等進到瀏覽器再用當天日期算
+const today = ref(taiwanDate(updatedAt))
+onMounted(() => { today.value = taiwanDate(Date.now()) })
+const leaving = computed(() => leavingSoon(wish, today.value).map((l) => ({
+  ...l,
+  day: `${+l.date.slice(5, 7)}/${+l.date.slice(8)}`,
+  others: streams(l.w.offers).filter((p) => p !== l.name)
+})))
 
 // 牆上的主角：從篩選後的片裡挑，優先挑現在就看得到的。「換一部」每次都隨機抽，一輪內不重複；兩旁是另外抽的備選，點了就換成那部。
 // 網頁是預先產生好的，所以要等進到瀏覽器才抽；抽好之前先不顯示，避免畫面閃一下換片。
 const picks = computed(() => {
-  const all = wish.filter(fits)
+  const all = wish.filter((w) => fits(w))
   const now = all.filter((w) => streams(w.offers).length)
   return now.length ? now : all
 })
@@ -55,7 +68,7 @@ function draw(next?: Wish) {
   seen = r.seen
 }
 onMounted(() => { draw(); shuffled.value = true })
-watch([chosen, kind, genre], () => { seen = []; draw() })
+watch(() => [f.kinds, f.genres, f.chosen], () => { seen = []; draw() })
 const wall = computed(() => {
   if (!pick.value) return []
   const [a, b] = sides.value
@@ -75,7 +88,7 @@ const wall = computed(() => {
             <p v-if="wish.length" class="lead">我想看的 {{ wish.length }} 部，<br>其中 {{ ready.length }} 部串流平台就看得到。</p>
             <p v-else class="lead">片單現在是空的，<br>加入想看的作品後會掛在這裡。</p>
             <div v-if="pick" class="pick-of">
-              <p class="muted">{{ filtered ? `從${chosen.length ? ` ${chosen.join('、')} 的` : ''}${genre}${kind || '片單'}裡挑這部` : '不知道看什麼，就看這部' }}</p>
+              <p class="muted">{{ active ? '從篩選後的片單裡挑這部' : '不知道看什麼，就看這部' }}</p>
               <h2>{{ pick.title }}</h2>
               <p class="kind">{{ join(pick.year, kindOf(pick), pick.genres?.join('、')) }}</p>
               <OfferList :offers="pick.offers" />
@@ -97,26 +110,51 @@ const wall = computed(() => {
     </section>
 
     <main v-if="wish.length" class="wrap all">
+      <section v-if="leaving.length" class="leaving" aria-labelledby="leaving">
+        <div class="head">
+          <h2 id="leaving">即將下架</h2>
+          <p class="muted">只查得到 HBO Max 和 Prime Video，日期可能變動。</p>
+        </div>
+        <ul>
+          <li v-for="l in leaving" :key="`${idOf(l.w)}:${l.name}`">
+            <PosterImg :path="l.w.poster" :title="l.w.title" :size="342" sizes="80px" decorative />
+            <div class="about">
+              <h3>{{ l.w.title }}</h3>
+              <p>{{ l.name }}<br>{{ l.day }} 下架</p>
+              <p v-if="l.others.length" class="muted">{{ l.others.join('、') }} 還看得到</p>
+            </div>
+            <p class="stub"><template v-if="l.days">剩<b>{{ l.days }}</b>天</template><strong v-else>今天</strong></p>
+          </li>
+        </ul>
+      </section>
       <p v-if="recent.length" class="recent">最近加入的 {{ RECENT }} 部裡，最多的是{{ recent.map(([g, n]) => `${g} ${n} 部`).join('、') }}。</p>
-      <div v-if="kinds.length > 1" class="tabs" role="group" aria-label="電影或影集">
-        <button class="tab" :aria-pressed="!kind" @click="kind = ''">全部 {{ wish.length }}</button>
-        <button v-for="k in kinds" :key="k" class="tab" :aria-pressed="kind === k" @click="kind = k">{{ k }} {{ count(k) }}</button>
-      </div>
-      <div v-if="genres.length" class="tabs" role="group" aria-label="類型">
-        <button class="tab" :aria-pressed="!genre" @click="genre = ''">全部類型</button>
-        <button v-for="g in genreTabs" :key="g.name" class="tab" :aria-pressed="genre === g.name" @click="genre = genre === g.name ? '' : g.name">{{ g.name }} {{ g.count }}</button>
-      </div>
-      <div class="tabs" role="group" aria-label="平台">
-        <button class="tab" :aria-pressed="!chosen.length" @click="chosen = []">全部平台</button>
-        <button v-for="t in tabs" :key="t" class="tab" :aria-pressed="chosen.includes(t)" @click="toggle(t)">{{ t }}</button>
-      </div>
+      <div class="shelf">
+      <aside class="facets" aria-label="篩選">
+        <div class="side-head">
+          <button class="toggle" :aria-expanded="panel" aria-controls="filters" @click="panel = !panel">篩選{{ active ? `（${active}）` : '' }}</button>
+          <strong class="label">篩選</strong>
+          <button v-if="active" class="link" @click="clear">全部清除</button>
+        </div>
+        <div id="filters" class="panel" :class="{ open: panel }">
+          <fieldset v-for="g in groups" :key="g.key">
+            <legend>{{ g.name }}</legend>
+            <div class="options">
+              <label v-for="o in g.shown" :key="o.name" :class="{ none: !o.count }">
+                <input v-model="f[g.key]" type="checkbox" :value="o.name"><span>{{ o.name }}</span><small>{{ o.count }}</small>
+              </label>
+            </div>
+            <button v-if="g.total > FEW" class="link" :aria-expanded="more[g.key]" :aria-label="`${more[g.key] ? '收起' : '更多'}${g.name}`" @click="more[g.key] = !more[g.key]">{{ more[g.key] ? '收起' : '更多' }}</button>
+          </fieldset>
+        </div>
+      </aside>
+      <div class="results">
       <div class="tools">
         <span class="muted" role="status">{{ list.length }} 部</span>
         <label>排列 <select v-model="f.sort" class="pick"><option v-for="(name, k) in SORTS" :key="k" :value="k">{{ name }}</option></select></label>
         <span class="find"><SearchIcon :size="18" /><input v-model="f.query" type="search" aria-label="在待看片單裡搜尋" placeholder="片名或導演"></span>
       </div>
       <p v-if="elsewhere" class="muted empty">目前的篩選裡沒有，整份片單有 {{ elsewhere }} 部符合。<button class="all-of" @click="clear">清除篩選</button></p>
-      <p v-else-if="!list.length" class="muted empty">沒有符合條件的{{ genre }}{{ kind || '作品' }}，換個篩選試試。</p>
+      <p v-else-if="!list.length" class="muted empty">沒有符合條件的作品，換個篩選試試。</p>
       <div class="grid">
         <article v-for="w in list" :key="`${w.type}:${w.id}`">
           <PosterImg :path="w.poster" :title="w.title" :size="500" sizes="(max-width: 480px) 44vw, 220px" decorative />
@@ -124,6 +162,8 @@ const wall = computed(() => {
           <p class="muted meta">{{ join(w.year, kindOf(w), f.sort === 'score' && w.score ? `TMDB ${score(w.score)}` : '') }}<template v-if="w.genres?.length"><br>{{ w.genres.join('、') }}</template></p>
           <p :class="streams(w.offers).length ? 'yes' : 'muted'">{{ offerLine(w.offers) }}</p>
         </article>
+      </div>
+      </div>
       </div>
     </main>
     <div v-else style="height: 60px" />
@@ -149,20 +189,62 @@ h2 { margin-top: 4px; font-size: 40px; line-height: 1.25; font-weight: 900; }
 .side { display: block; margin-top: 16px; font-size: 13px; line-height: 1.5; color: var(--muted); }
 .side strong { display: block; font: 700 15px/1.5 var(--serif); color: var(--ink); }
 .all { padding-top: 52px; padding-bottom: 72px; }
-.tabs + .tabs { margin-top: 8px; }
+.leaving { margin-bottom: 56px; }
+.head { display: flex; flex-wrap: wrap; gap: 2px 20px; align-items: baseline; border-bottom: 1px solid var(--ink); padding-bottom: 12px; }
+.head h2 { margin: 0; font-size: 28px; }
+.head p { font-size: 13px; }
+.leaving ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 20px; margin: 24px 0 0; padding: 0; list-style: none; }
+/* 票根：撕線上下各有一個缺口 */
+.leaving li {
+  display: grid; grid-template-columns: 80px minmax(0, 1fr) 72px; min-height: 120px; background: #fff; font-size: 13px; line-height: 1.55;
+  -webkit-mask: radial-gradient(circle 8px at calc(100% - 72px) 0, transparent 96%, #000) top / 100% 51% no-repeat, radial-gradient(circle 8px at calc(100% - 72px) 100%, transparent 96%, #000) bottom / 100% 51% no-repeat;
+  mask: radial-gradient(circle 8px at calc(100% - 72px) 0, transparent 96%, #000) top / 100% 51% no-repeat, radial-gradient(circle 8px at calc(100% - 72px) 100%, transparent 96%, #000) bottom / 100% 51% no-repeat;
+}
+.leaving ul { filter: drop-shadow(0 5px 7px rgba(18, 32, 29, .16)); }
+.about { align-self: center; padding: 10px 12px 10px 16px; }
+.leaving h3 { margin: 0 0 4px; font-size: 18px; }
+.stub { display: flex; flex-direction: column; align-items: center; justify-content: center; border-left: 2px dashed #b9c2c0; color: var(--red); line-height: 1.3; }
+.stub b { font: 900 34px/1.1 var(--serif); }
+.stub strong { font: 900 20px/1.2 var(--serif); }
+.shelf { display: grid; grid-template-columns: 184px minmax(0, 1fr); gap: 48px; align-items: start; border-top: 1px solid var(--ink); padding-top: 14px; }
+.side-head { display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
+.label, .toggle { font: 700 20px/1.4 var(--serif); }
+.toggle { display: none; }
+.link { min-height: 40px; font-size: 13px; color: var(--muted); text-decoration: underline; text-underline-offset: 5px; }
+fieldset { min-width: 0; margin: 0 0 16px; padding: 0; border: 0; }
+legend { padding: 0; margin-bottom: 4px; font-size: 13px; color: var(--muted); }
+.options label { display: flex; align-items: center; gap: 10px; min-height: 34px; cursor: pointer; }
+.options label:hover span { color: var(--red); }
+.options input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--red); cursor: pointer; }
+.options input:checked + span { font-weight: 700; color: var(--red); }
+.options small { margin-left: auto; font-size: 12px; color: var(--muted); }
+.options .none { opacity: .55; }
 .recent { margin-bottom: 16px; }
 .empty { margin-top: 36px; }
 .all-of { min-height: 44px; margin-left: 8px; color: var(--ink); text-decoration: underline; text-underline-offset: 6px; }
-.tools { display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: center; margin-top: 20px; border-top: 1px solid var(--ink); padding-top: 14px; }
+.tools { display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: center; }
 .tools [role='status'] { margin-right: auto; }
 .find { position: relative; display: inline-flex; align-items: center; flex: 0 1 240px; min-width: 180px; }
 .find svg { position: absolute; left: 14px; pointer-events: none; color: var(--muted); }
 .find input { width: 100%; min-height: 44px; padding: 0 14px 0 42px; border: 0; background: #fff; }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(44%, 200px), 1fr)); gap: 44px 36px; margin-top: 36px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(44%, 200px), 1fr)); gap: 44px 32px; margin-top: 24px; }
 article { min-width: 0; }
 .grid .poster { box-shadow: 0 18px 26px -12px rgba(18, 32, 29, .5), 0 0 0 1px rgba(18, 32, 29, .12); }
 h3 { margin-top: 16px; font-size: 20px; line-height: 1.35; font-weight: 700; }
 .meta { margin: 2px 0 8px; font-size: 13px; }
 .yes { font-weight: 700; }
 @media (max-width: 480px) { .grid { gap: 36px 20px; } }
+@media (max-width: 800px) {
+  .shelf { display: block; padding-top: 6px; }
+  .label { display: none; }
+  .toggle { display: block; min-height: 48px; }
+  .toggle::after { content: ' ＋'; }
+  .toggle[aria-expanded='true']::after { content: ' －'; }
+  .panel { display: none; padding-top: 8px; }
+  .panel.open { display: block; }
+  .options { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; }
+  .options label { min-height: 44px; }
+  .link { min-height: 44px; }
+  .results { border-top: 1px solid var(--ink); padding-top: 10px; }
+}
 </style>
