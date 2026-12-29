@@ -19,11 +19,11 @@ watch(work, async (w) => {
 const times = computed<Work[]>(() => (work.value ? viewings(props.library, work.value) : []))
 const crew = computed(() => {
   const w = work.value
-  return w ? ([['導演', w.director], ['演員', w.cast]] as const).filter(([, v]) => v).map(([k, v]) => ({ k, list: people(props.library, v) })) : []
+  return w ? ([['導演', w.director], ['演員', w.cast], ['配樂', w.music]] as const).filter(([, v]) => v).map(([k, v]) => ({ k, list: people(props.library, v) })) : []
 })
 const facts = computed(() => {
   const w = work.value
-  return w ? [['配樂', w.music], ...honors(w.awards), ['觀看日期', times.value.length > 1 ? '' : w.dates.map(dots).join('、')]].filter(([, v]) => v) : []
+  return w ? [...honors(w.awards), ['觀看日期', times.value.length > 1 ? '' : w.dates.map(dots).join('、')]].filter(([, v]) => v) : []
 })
 </script>
 

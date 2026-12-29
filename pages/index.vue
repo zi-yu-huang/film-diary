@@ -57,7 +57,7 @@ const shelf = ref<HTMLElement>()
 const bars = ref<HTMLElement>()
 // 手機上長條圖放不下，捲到最右邊（最近的年份）
 onMounted(() => { if (bars.value) bars.value.scrollLeft = bars.value.scrollWidth })
-// 從作品視窗點了導演或演員（年度回顧那頁也會連過來）：找出這個人的全部作品
+// 從作品視窗點了導演、演員或配樂（年度回顧那頁也會連過來）：找出這個人的全部作品
 const route = useRoute()
 const toShelf = () => shelf.value?.scrollIntoView()
 async function person(name: string) {

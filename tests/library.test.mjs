@@ -129,10 +129,11 @@ test('重看的「(1)」各自算一部，但用原片名查海報', () => {
   assert.deepEqual(candidates('跟蹤 (1)'), ['跟蹤'])
 })
 
-test('人名欄位清掉雜字', async () => {
-  const { tidyNames } = await import('../lib/library.mjs')
-  assert.equal(tidyNames('奧利弗·里德主演、• 菲比·布里傑斯、 保羅·萊瑟等'), '奧利弗·里德、菲比·布里傑斯、保羅·萊瑟')
-  assert.equal(tidyNames(''), '')
+test('Notion 的文字照原文，不在程式裡改字', () => {
+  const raw = '奧利弗·里德主演、• 菲比·布里傑斯、 保羅·萊瑟等'
+  const t = (s) => ({ type: 'rich_text', rich_text: [{ plain_text: s }] })
+  const m = fromNotion({ id: '1', last_edited_time: 'e', properties: { 導演: t(raw), 男主角: t(raw), 配樂: t(raw) } })
+  assert.deepEqual([m.director, m.cast, m.music], [raw, raw, raw])
 })
 
 test('首頁篩選：搜尋包含演員，網址來回轉換不變，亂寫的值不理會', async () => {
@@ -230,6 +231,9 @@ test('獲獎欄和人名拆開顯示', async () => {
   assert.deepEqual([honors('金獅獎'), honors('')], [[['獎項', '金獅獎']], []])
   const lib = [{ director: '甲', cast: '花江夏樹 (配音)' }, { director: '乙', cast: '花江夏樹' }]
   assert.deepEqual(people(lib, '花江夏樹 (配音)、丙'), [{ text: '花江夏樹 (配音)', name: '花江夏樹', count: 2 }, { text: '丙', name: '丙', count: 0 }])
+  // 配樂也算；「貝爾」不會算到名字裡剛好有這兩個字的人
+  const scored = [{ director: '甲', cast: '', music: '貝爾 (V)' }, { director: '乙', cast: '克里斯汀·貝爾', music: '甲' }]
+  assert.deepEqual(people(scored, '貝爾 (V)、甲').map((p) => p.count), [1, 2])
 })
 
 test('「推薦：」那一行分出來直接顯示，其他心得留著', async () => {
