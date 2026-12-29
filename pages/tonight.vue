@@ -36,6 +36,9 @@ const router = useRouter()
 const ready = ref(false)
 const ticket = computed<Work | null>(() => (ready.value && mine.find((m) => m.id === route.query.ticket)) || null)
 let last = ''
+const LONG = 90 // 大意超過這個長度就先收起來
+const whole = ref(false)
+watch(ticket, () => { whole.value = false })
 function show(m: Work | null) {
   shared.value = ''
   last = m?.id || last
@@ -111,6 +114,11 @@ const wished = new Set(wish.map((w) => `${w.type}:${w.id}`))
               <div class="info">
                 <h2>{{ ticket.title }}</h2>
                 <p class="meta">{{ join(ticket.year, kindOf(ticket), ticket.genres.join('、')) }}<template v-if="ticket.director"><br>導演　{{ ticket.director }}</template></p>
+                <p v-if="ticket.pitch" class="pitch">「{{ ticket.pitch }}」</p>
+                <div v-if="ticket.overview" class="plot">
+                  <p :class="{ cut: !whole && ticket.overview.length > LONG }">{{ ticket.overview }}</p>
+                  <button v-if="ticket.overview.length > LONG" :aria-expanded="whole" @click="whole = !whole">{{ whole ? '收起' : '看完整大意，可能有劇透' }}</button>
+                </div>
                 <div class="scores">
                   <div><div class="mine" :class="{ none: !ticket.rating }">{{ score(ticket.rating) }}</div><small>我的評分</small></div>
                   <div v-if="ticket.imdb"><div class="imdb">{{ ticket.imdb.toFixed(1) }}</div><small>IMDb</small></div>
@@ -187,6 +195,10 @@ h1 { font-weight: 900; font-size: clamp(44px, 6.2vw, 84px); line-height: 1.1; le
 .info { flex: 1 1 300px; min-width: 0; padding: 34px clamp(24px, 4vw, 52px); display: flex; flex-direction: column; justify-content: center; }
 .info h2 { font-size: clamp(34px, 4.2vw, 58px); line-height: 1.2; font-weight: 900; }
 .meta { margin: 8px 0 22px; color: var(--muted-on-red); }
+.pitch { margin-bottom: 14px; font: 700 21px/1.6 var(--serif); }
+.plot { margin-bottom: 22px; }
+.plot .cut { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.plot button { min-height: 40px; font-size: 14px; color: var(--muted-on-red); text-decoration: underline; text-underline-offset: 5px; }
 .scores { display: flex; gap: 40px; align-items: flex-end; font-family: var(--serif); }
 .scores small { display: block; margin-top: 8px; font: 14px var(--sans); color: var(--muted-on-red); }
 .mine { font-size: 78px; line-height: .95; }

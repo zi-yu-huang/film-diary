@@ -1,15 +1,17 @@
 // 讀 Notion、向 TMDB 查海報和台灣平台，整理成網站用的 JSON。
 //   node scripts/sync.mjs               每次都重抓
 //   node scripts/sync.mjs --if-missing  已經有資料就跳過（npm run dev 用）
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { Client } from '@notionhq/client'
-import { tmdb, fetchOffers, fetchInfo } from '../lib/tmdb.mjs'
-import { fromNotion, mergeRewatches, candidates, pickHit, isAnime, isTv, unwatched, blocksToText } from '../lib/library.mjs'
-import { fetchLeaving, stillFresh } from '../lib/leaving.mjs'
+import { tmdb, fetchInfo } from '../lib/tmdb.mjs'
+import { fromNotion, mergeRewatches, candidates, pickHit, isAnime, isTv, unwatched, blocksToText, splitPitch } from '../lib/library.mjs'
+import { fetchLeaving, stillFresh, taiwanDate } from '../lib/leaving.mjs'
+import { findArrivals, arrivalDates, arrivalsMessage } from '../lib/arrivals.mjs'
 import * as sample from './sample.mjs'
 
 const OUT = 'data/generated'
 const CACHE = '.cache/sync.json'
+const ARRIVALS = '.cache/arrivals.md'
 const DAY = 86400000
 const NO_OFFERS = { sub: [], free: [], rent: [], buy: [], link: '' }
 
@@ -41,7 +43,7 @@ if (!NOTION_TOKEN || !NOTION_MOVIE_DB) {
   process.exit(0)
 }
 
-const cache = { match: {}, offers: {}, info: {}, notes: {}, ...json(CACHE, {}) }
+const cache = { match: {}, offers: {}, plots: {}, info: {}, notes: {}, ...json(CACHE, {}) }
 // 比對規則改過就全部重查一次；舊的先留著，查詢失敗時還有得用
 const RULES = 3
 if (cache.rules !== RULES) {
@@ -150,12 +152,16 @@ else {
 const lost = TMDB_API_KEY ? library.filter((m) => !m.hit) : []
 if (lost.length) console.log(`有 ${lost.length} 部在 TMDB 找不到年份相符的，會用片名代替海報。要指定的話，加到 data/tmdb-fixes.json：\n${lost.map((m) => `  "${keyOf(m)}": "movie/編號"`).join('\n')}`)
 
-// ---- TMDB：台灣平台。抽票只用得到高分的作品，其他的不查 ----
+// ---- TMDB：台灣平台和劇情大意。抽票只用得到高分的作品，其他的不查 ----
 const high = (m) => m.rating >= 4.5 || m.imdb >= 8
 const offersOf = async (type, id, label) => {
   const key = `${type}:${id}`
   if (TMDB_API_KEY) {
-    try { cache.offers[key] = await fetchOffers(type, id, TMDB_API_KEY) }
+    try {
+      const { offers, overview } = await fetchInfo(type, id, TMDB_API_KEY)
+      cache.offers[key] = offers
+      cache.plots[key] = overview
+    }
     catch (err) { warn(`「${label}」平台查詢失敗，沿用上次的資料（${err.message}）`) }
   }
   return cache.offers[key] || NO_OFFERS
@@ -166,9 +172,11 @@ const libraryOut = library.map((m) => ({
   id: `${m.title}|${m.year}|${m.category}`,
   title: m.title, director: m.director, year: m.year, genres: m.genres, rating: m.rating, imdb: m.imdb,
   dates: m.dates, category: m.category || '電影', cast: m.cast, music: m.music, awards: m.awards,
-  note: m.pages.map((p) => cache.notes[p.id]?.text).filter(Boolean).join('\n\n'),
+  ...splitPitch(m.pages.map((p) => cache.notes[p.id]?.text).filter(Boolean).join('\n\n')),
   poster: m.hit?.poster || '', tmdb: m.hit ? { type: m.hit.type, id: m.hit.id } : null,
-  ...(m.offers && { offers: m.offers })
+  ...(m.offers && { offers: m.offers }),
+  // 只有抽得到的（有平台看得到）才放大意，網頁才不會太大
+  ...(m.offers && (m.offers.sub.length || m.offers.free.length) && { overview: cache.plots[`${m.hit.type}:${m.hit.id}`] || '' })
 }))
 
 const wish = unwatched(wishFile, libraryOut)
@@ -180,6 +188,23 @@ await pool(wish, 8, async (w, i) => {
   }
   wish[i] = { ...w, ...(cache.info[key] || { genres: [], director: '', score: 0, offers: NO_OFFERS }) }
 })
+
+// ---- 上架通知：有新上架的就寫成一份訊息，由 GitHub Actions 寄出 ----
+rmSync(ARRIVALS, { force: true })
+if (TMDB_API_KEY) {
+  const { arrivals, seen } = findArrivals(wish.map((w) => ({ ...w, offers: cache.info[`${w.type}:${w.id}`]?.offers })), cache.seen)
+  cache.seen = seen
+  cache.arrived = arrivalDates(arrivals, cache.arrived, taiwanDate(Date.now()))
+  for (const w of wish) {
+    const arrived = cache.arrived[`${w.type}:${w.id}`]
+    if (arrived) w.arrived = arrived
+  }
+  if (arrivals.length) {
+    mkdirSync('.cache', { recursive: true })
+    writeFileSync(ARRIVALS, arrivalsMessage(arrivals))
+  }
+  console.log(`新上架：${arrivals.length} 部`)
+}
 
 // ---- JustWatch：下架日。查詢失敗就沿用上次的，不影響其他資料 ----
 try { cache.leaving = await fetchLeaving(wish, cache.leaving, json('data/justwatch-ids.json', {})) }

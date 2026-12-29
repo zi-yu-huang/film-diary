@@ -34,6 +34,7 @@ const facts = computed(() => {
       <div class="info">
         <h2 id="work-title">{{ work.title }}</h2>
         <p class="muted meta">{{ join(work.year, work.category, work.genres.join('、')) }}</p>
+        <p v-if="work.pitch" class="pitch">「{{ work.pitch }}」</p>
         <div class="scores">
           <div><div class="score mine" :class="{ none: !work.rating }">{{ score(work.rating) }}</div><small>我的評分</small></div>
           <div v-if="work.imdb"><div class="serif imdb">{{ work.imdb.toFixed(1) }}</div><small>IMDb</small></div>
@@ -69,6 +70,7 @@ dialog::backdrop { background: rgba(18, 32, 29, .66); }
 .info { flex: 1 1 380px; min-width: 0; }
 h2 { font-size: clamp(34px, 5vw, 46px); line-height: 1.2; font-weight: 900; }
 .meta { margin: 6px 0 22px; }
+.pitch { margin-bottom: 20px; font: 700 20px/1.6 var(--serif); }
 .scores { display: flex; gap: 36px; align-items: flex-end; margin-bottom: 22px; }
 .scores small { display: block; margin-top: 8px; font-size: 14px; }
 .mine { font-size: 78px; line-height: .95; }

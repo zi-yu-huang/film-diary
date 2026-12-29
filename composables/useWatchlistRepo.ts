@@ -1,4 +1,5 @@
 import type { WishItem } from './useSite'
+import { togglePin } from '~/lib/shelf.mjs'
 
 const FILE = 'data/watchlist.json'
 const TOKEN = 'movie-site:github-token'
@@ -100,6 +101,7 @@ export function useWatchlistRepo() {
     addMany: (ws: WishItem[]) => change(`待看片單：一次加入 ${ws.length} 部`, (now) => [
       ...ws.filter((w, i) => !now.some((x) => same(x, w)) && ws.findIndex((y) => same(y, w)) === i).map(toItem), ...now]),
     remove: (w: WishItem) => change(`待看片單：移除 ${w.title}`, (now) => now.filter((x) => !same(x, w))),
+    pin: (w: WishItem) => change(`待看片單：${w.pinned ? '取消釘選' : '釘選'} ${w.title}`, (now) => togglePin(now, w) as WishItem[]),
     // 復原剛移除的：放回原本的位置，加入日期也不變
     restore: (item: WishItem, at: number) => change(`待看片單：復原 ${item.title}`, (now) => now.some((x) => same(x, item)) ? now : [...now.slice(0, at), item, ...now.slice(at)]),
     // 最近一次手動更新的狀態，用來在按鈕旁邊顯示進度

@@ -2,12 +2,12 @@ export interface Offers { sub: string[]; free: string[]; rent: string[]; buy: st
 export interface Work {
   id: string; title: string; director: string; year: string; genres: string[]
   rating: number; imdb: number; dates: string[]; category: string
-  cast: string; music: string; awards: string; note: string
+  cast: string; music: string; awards: string; note: string; pitch?: string; overview?: string
   poster: string; tmdb: { type: string; id: number } | null; offers?: Offers
 }
-export interface WishItem { type: string; id: number; title: string; year: string; poster: string; added?: string }
+export interface WishItem { type: string; id: number; title: string; year: string; poster: string; added?: string; pinned?: boolean }
 // 類型、導演、TMDB 評分是同步時補的，現查的搜尋結果沒有
-export interface Wish extends WishItem { offers: Offers; genres?: string[]; director?: string; score?: number; leaving?: { name: string; date: string }[] }
+export interface Wish extends WishItem { offers: Offers; genres?: string[]; director?: string; score?: number; overview?: string; leaving?: { name: string; date: string }[]; arrived?: Record<string, string> }
 
 // ---- 顯示用的小工具 ----
 const TV = ['外文影集', '韓劇', '日劇', '台劇', '影集']

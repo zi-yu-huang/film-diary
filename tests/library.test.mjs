@@ -174,6 +174,12 @@ test('待看片單：從 TMDB 補類型、導演、評分', async () => {
   assert.equal(toInfo({ vote_average: 9, vote_count: 3, created_by: [{ name: '丙' }] }).score, 0)
   assert.equal(toInfo({ created_by: [{ name: '丙' }] }).director, '丙')
   assert.deepEqual(toInfo(null).genres, [])
+  const t = (iso_639_1, iso_3166_1, overview) => ({ iso_639_1, iso_3166_1, data: { overview } })
+  const translations = { translations: [t('en', 'US', '英'), t('zh', 'CN', '简'), t('zh', 'HK', '港')] }
+  assert.equal(toInfo({ overview: '台', translations }).overview, '台')
+  assert.equal(toInfo({ overview: '', translations }).overview, '港')
+  assert.equal(toInfo({ translations: { translations: [t('zh', 'HK', ''), t('en', 'US', '英')] } }).overview, '英')
+  assert.equal(toInfo(null).overview, '')
 })
 
 test('待看片單：排序、搜尋、網址來回轉換', async () => {
@@ -184,9 +190,9 @@ test('待看片單：排序、搜尋、網址來回轉換', async () => {
   assert.deepEqual(findWish(list, ' 甲 ').map((w) => w.title), ['C'])
   assert.deepEqual(genresIn([{ genres: ['喜劇'] }, { genres: ['劇情', '喜劇'] }, {}]), [['喜劇', 2], ['劇情', 1]])
   const options = { kinds: ['電影', '影集'], genres: ['喜劇'], tabs: ['Netflix', 'Disney+'] }
-  const f = { kinds: ['影集'], genres: ['喜劇'], chosen: ['Netflix', 'Disney+'], sort: 'score', query: 'a' }
+  const f = { now: true, kinds: ['影集'], genres: ['喜劇'], chosen: ['Netflix', 'Disney+'], sort: 'score', query: 'a' }
   assert.deepEqual(wishFromQuery(wishToQuery(f), options), f)
-  assert.deepEqual(wishFromQuery({ kind: 'x', genre: 'x', on: 'y,Netflix', sort: 'toString' }, options), { kinds: [], genres: [], chosen: ['Netflix'], sort: 'added', query: '' })
+  assert.deepEqual(wishFromQuery({ kind: 'x', genre: 'x', on: 'y,Netflix', sort: 'toString' }, options), { now: false, kinds: [], genres: [], chosen: ['Netflix'], sort: 'added', query: '' })
 })
 
 test('推薦給朋友：重看過的只留最近一次，片名不帶編號，原資料不變', async () => {
@@ -224,4 +230,20 @@ test('獲獎欄和人名拆開顯示', async () => {
   assert.deepEqual([honors('金獅獎'), honors('')], [[['獎項', '金獅獎']], []])
   const lib = [{ director: '甲', cast: '花江夏樹 (配音)' }, { director: '乙', cast: '花江夏樹' }]
   assert.deepEqual(people(lib, '花江夏樹 (配音)、丙'), [{ text: '花江夏樹 (配音)', name: '花江夏樹', count: 2 }, { text: '丙', name: '丙', count: 0 }])
+})
+
+test('「推薦：」那一行分出來直接顯示，其他心得留著', async () => {
+  const { splitPitch } = await import('../lib/library.mjs')
+  assert.deepEqual(splitPitch('很好哭\n推薦：帶衛生紙\n結局'), { pitch: '帶衛生紙', note: '很好哭\n\n結局' })
+  assert.deepEqual(splitPitch('我很推薦：這部'), { pitch: '', note: '我很推薦：這部' })
+  assert.deepEqual(splitPitch('推薦：\n有劇透'), { pitch: '', note: '推薦：\n有劇透' })
+})
+
+test('釘選：可以取消，最多 5 部', async () => {
+  const { togglePin, MAX_PINS } = await import('../lib/shelf.mjs')
+  const list = Array.from({ length: MAX_PINS + 1 }, (_, id) => ({ type: 'movie', id }))
+  const full = list.slice(0, MAX_PINS).reduce((l, w) => togglePin(l, w), list)
+  assert.equal(full.filter((w) => w.pinned).length, MAX_PINS)
+  assert.throws(() => togglePin(full, list[MAX_PINS]), /最多/)
+  assert.deepEqual(togglePin(full, list[0])[0], list[0])
 })

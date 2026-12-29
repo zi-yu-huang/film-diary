@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { fetchLeaving, leavingDates, leavingSoon, pickNode, stillFresh, taiwanDate } from '../lib/leaving.mjs'
+import { fetchLeaving, leavingDates, leavingDays, leavingSoon, pickNode, stillFresh, taiwanDate } from '../lib/leaving.mjs'
 
 const offer = (clearName, availableTo, monetizationType = 'FLATRATE') => ({ monetizationType, availableTo, package: { clearName } })
 const node = (id, tmdbId, objectType = 'MOVIE') => ({ node: { id, objectType, content: { externalIds: { tmdbId } } } })
@@ -52,4 +52,10 @@ test('查日期失敗會丟出錯誤，搜尋新片失敗不影響日期，舊�
   assert.equal(stillFresh({ at: HOUR }, 6 * 24 * HOUR), true)
   assert.equal(stillFresh({ at: HOUR }, 8 * 24 * HOUR), false)
   assert.equal(stillFresh(undefined), false)
+})
+
+test('時間軸：同一天的放一起，gap 是到下一個日期的天數', () => {
+  const l = (date, days) => ({ date, days })
+  assert.deepEqual(leavingDays([l('a', 3), l('b', 10), l('b', 10)]).map((d) => [d.date, d.films.length, d.gap]), [['a', 1, 7], ['b', 2, 50]])
+  assert.deepEqual(leavingDays([]), [])
 })

@@ -7,11 +7,17 @@ on:
     # 每 4 小時更新一次（GitHub 用 UTC 時間，實際執行可能晚幾分鐘）
     - cron: '17 */4 * * *'
   workflow_dispatch:
+    inputs:
+      test_notify:
+        description: 寄一封測試的上架通知
+        type: boolean
+        default: false
 
 permissions:
   contents: read
   pages: write
   id-token: write
+  issues: write
 
 concurrency:
   group: pages
@@ -54,3 +60,17 @@ jobs:
           path: .output/public
       - id: deploy
         uses: actions/deploy-pages@v5
+      # 待看片單有新上架的，就開一則 issue 並標記自己，GitHub 會寄 email。
+      # 放在最後一步：這步失敗的話快取不會存，下次會再通知一次，不會漏掉
+      - name: 上架通知
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          TEST: ${{ inputs.test_notify }}
+        run: |
+          notify() { gh issue create --title "$1" --body "$2"$'\n\n'"@$OWNER"; }
+          if [ "$TEST" = true ]; then notify '測試：上架通知' '收到這封信，就代表通知設定好了。這則可以直接關掉。'; fi
+          if [ -s .cache/arrivals.md ]; then
+            notify "$(head -n 1 .cache/arrivals.md)" "$(tail -n +2 .cache/arrivals.md)"
+          fi

@@ -2,7 +2,7 @@
 import type { Wish, WishItem, Work } from '~/composables/useSite'
 import { parseTitleList, findTitle } from '~/lib/tmdb.mjs'
 import { watchedAs } from '~/lib/library.mjs'
-import { findWish } from '~/lib/shelf.mjs'
+import { findWish, MAX_PINS } from '~/lib/shelf.mjs'
 
 useHead({ title: '新增待看｜觀影紀錄', meta: [{ name: 'robots', content: 'noindex' }] })
 const site = useWish()
@@ -45,7 +45,9 @@ const verdict = (w: WishItem) => { const m = watched(w); return m ? (m.rating ? 
 const SHORT = 10
 const find = ref('')
 const more = ref(false)
-const found = computed(() => findWish(gh.list.value, find.value) as WishItem[])
+// 釘選的排最前面
+const pins = computed(() => gh.list.value.filter((w) => w.pinned))
+const found = computed(() => findWish([...pins.value, ...gh.list.value.filter((w) => !w.pinned)], find.value) as WishItem[])
 const rowsShown = computed(() => (more.value ? found.value : found.value.slice(0, SHORT)))
 
 // 移除之後可以復原，直到移除下一部或關掉
@@ -74,6 +76,15 @@ async function change(w: WishItem) {
     if (had && item) { removed.value = { item, at }; undoNote.value = '' }
     else notice.value = `已加入「${w.title}」，公開頁面約一兩分鐘後更新。`
   } catch (err) { notice.value = (err as Error).message }
+  working.value = working.value.filter((k) => k !== key(w))
+}
+const pinNote = ref('')
+async function pin(w: WishItem) {
+  if (working.value.includes(key(w))) return
+  pinNote.value = ''
+  if (!w.pinned && pins.value.length >= MAX_PINS) { pinNote.value = `最多釘選 ${MAX_PINS} 部，先取消一部再加。`; return }
+  working.value.push(key(w))
+  try { await gh.pin(w) } catch (err) { pinNote.value = (err as Error).message }
   working.value = working.value.filter((k) => k !== key(w))
 }
 // ---- 一次加入多部：貼一串片名，查好之後一次存 ----
@@ -233,12 +244,14 @@ const updated = computed(() => new Intl.DateTimeFormat('zh-TW', { timeZone: 'Asi
           </section>
           <section>
             <h2>待看片單，{{ gh.list.value.length }} 部</h2>
-            <p class="muted">在 Notion 寫下評分後，會自動移到看過。</p>
+            <p class="muted">在 Notion 寫下評分後，會自動移到看過。釘選的會放在片單最上面的「最近最想看」，最多 {{ MAX_PINS }} 部。</p>
+            <p v-if="pinNote" class="problem" role="alert">{{ pinNote }}</p>
             <input v-if="gh.list.value.length > SHORT" v-model="find" class="filter" type="search" aria-label="在待看片單裡找" placeholder="找片名">
             <p v-if="find && !found.length" class="muted">片單裡沒有這部。</p>
             <div v-for="w in rowsShown" :key="key(w)" class="row">
               <span class="thumb"><PosterImg :path="w.poster" :title="w.title" :size="92" decorative /></span><span class="t">{{ w.title }}</span>
-              <button :aria-label="`移除${w.title}`" :disabled="working.includes(key(w))" @click="change(w)">{{ working.includes(key(w)) ? '移除中…' : '移除' }}</button>
+              <button :class="{ pinned: w.pinned }" :aria-label="`釘選${w.title}`" :aria-pressed="!!w.pinned" :disabled="working.includes(key(w))" @click="pin(w)">{{ w.pinned ? '已釘選' : '釘選' }}</button>
+              <button :aria-label="`移除${w.title}`" :disabled="working.includes(key(w))" @click="change(w)">{{ working.includes(key(w)) ? '儲存中…' : '移除' }}</button>
             </div>
             <button v-if="found.length > SHORT" class="toggle" @click="more = !more">{{ more ? `只列最近 ${SHORT} 部` : `列出全部 ${found.length} 部` }}</button>
           </section>
@@ -290,6 +303,7 @@ aside .muted { margin: 4px 0 12px; font-size: 14px; }
 .thumb { flex: none; width: 32px; }
 .t { flex: 1; min-width: 0; }
 .row button { min-height: 44px; padding: 0 4px; color: var(--muted); font-size: 14px; }
+.row .pinned { color: var(--red); font-weight: 700; }
 .check { display: flex; align-items: center; gap: 12px; min-height: 40px; }
 .check input { width: 19px; height: 19px; margin: 0; accent-color: var(--green); }
 .bulk { margin-top: 64px; padding-top: 40px; border-top: 1px solid rgba(18, 32, 29, .14); }
